@@ -48,6 +48,14 @@ test('statystyki',()=>{
   assert.deepEqual([a.games,a.wins,a.total,a.hands,a.best,a.worst,a.natural,a.outs,a.det],[2,1,1400+4000+100,3,4000,100,2,1,1]);
   assert.equal(b.wins,1);assert.equal(T.duos.length,2);assert.equal(T.rec.game.v,5400);assert.deepEqual(a.vs.get('b'),{games:2,up:1,down:1});
 });
+test('partia z samym wynikiem końcowym i bez daty',async()=>{
+  const old=L.settle({...game([quick(5845,5250)],[['a','c'],['b','d']],{mode:'team'}),id:'old',final:true,undated:true}),g=L.settle(game([hand([{natural:2,cards:300},{left:50}],0),quick(4000,1000)]));
+  const T=L.stats([old,g]),a=T.players.find(p=>p.id==='a');
+  assert.deepEqual([T.games,T.full,T.hands,a.games,a.wins,a.hands,a.best,a.total,a.pts],[2,1,2,2,2,2,4000,5845+5400,5400]);assert.equal(T.rec.hand.v,4000);assert.equal(T.rec.game.v,5845);assert.equal(T.rec.fast.v,2);
+  const x=L.forExport(db([old]));assert.equal(x.v,2);assert.equal(L.forExport(db([g])).v,1);
+  const d=await L.unpack(await L.pack(x));assert.deepEqual(d.games,[old]);
+  assert.equal(L.clean({...x,games:[{...old,hands:[quick(1,2),quick(3,4)]}]}).games[0].final,undefined);
+});
 test('kod wraca bez strat',async()=>{
   const s=db([L.settle(game([hand([{natural:2,cards:300},{left:50}],0),quick(-120,4000)]))]);s.players[0].name='Łucja „Ż” <b>';
   const x=L.forExport(s),code=await L.pack(x);assert.match(code,/^KANASTA1z\./);
@@ -58,7 +66,7 @@ test('obce dane przechodzą przez sito',()=>{
   const d=L.clean({app:'kanasta',v:1,players:[{id:'a',name:'  A\u202e  b '},{id:'<img>',name:'x'},{id:'b',name:'B'},null],games:[{id:'g',sides:[['a'],['b']],hands:[{s:[{cards:'9e99',natural:-4},{left:'<b>'}]},{s:[1]},null],rules:{target:'x',min:[1]}},{id:'z',sides:[['a'],['a']]},{id:'y',sides:[['a'],['brak']]},7]});
   assert.deepEqual(d.players.map(p=>p.id),['a','b']);assert.equal(d.games.length,1);assert.equal(d.games[0].hands.length,1);
   assert.deepEqual(d.games[0].hands[0].s,[e({cards:9999}),e({})].map((x,i)=>i?x:{...x,cards:d.games[0].hands[0].s[0].cards}));assert.equal(d.games[0].rules.target,5000);
-  assert.throws(()=>L.clean({app:'kanasta',v:2,players:[],games:[]}),/nowszej/);
+  assert.throws(()=>L.clean({app:'kanasta',v:3,players:[],games:[]}),/nowszej/);
 });
 test('dołączanie danych',()=>{
   const mine=db([L.settle(game([quick(5000,10)]))],['a','b']),his={...db([L.settle({...game([quick(1,5000)],[['x'],['y']]),id:'g9'})],[]),players:[{id:'x',name:'gracz A'},{id:'y',name:'Zosia'}]};
