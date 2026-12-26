@@ -8,3 +8,4 @@ Trafność: 50 prawdziwych zdjęć spoza nauki, po 4–5 dobrze widocznych kart.
 | 2 | 2026-12-26 | 74% |
 | 3 | 2026-12-26 | 80% |
 | 4 | 2026-12-26 | 87% |
+| 5 | 2026-12-26 | 96% |
