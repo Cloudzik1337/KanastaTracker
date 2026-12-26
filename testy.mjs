@@ -118,3 +118,12 @@ test('ponowne wczytanie CSV',async()=>{
   const m=await again(CSV.replace('Runda3,,,','Runda3,500,,300').replace('3900,,5035,X,,,,','3900,,5035,X,,,,\n,,,,,,,,,5600,X,20,,,,,'));
   assert.deepEqual(m.r,{players:0,games:1,changed:1,same:2});assert.deepEqual(L.totals(m.S.games[2]),[2265,1370]);assert.equal(m.S.games[2].hands[1].quick,false);
 });
+
+test('zdjęcie: dwa rogi jednej karty to jedna karta, a sąsiednie karty się nie sklejają', async () => {
+  const { polacz, kafle } = await import('./foto/licznik.js');
+  const r = (c, x, y, kx, ky) => ({ c, s: .9, x, y, w: 20, h: 40, kx, ky });
+  assert.equal(polacz([r(13, 10, 10, 60, 80), r(13, 110, 150, 60, 80)]).length, 1);
+  assert.equal(polacz([r(13, 10, 10, 60, 80), r(13, 10, 40, 60, 110), r(13, 110, 180, 60, 110)]).length, 2);
+  assert.equal(polacz([r(13, 10, 10, 60, 80), r(4, 210, 150, 160, 80)]).length, 2);
+  assert.ok(kafle(1500, 2000, 2).length >= 4);
+});

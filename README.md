@@ -1,10 +1,16 @@
 # Kanasta tracker
 
-Licznik punktów do kanasty na telefon. Jedna strona HTML, bez serwera, kont i bibliotek.
+Licznik punktów do kanasty na telefon. Jedna strona HTML, bez serwera i kont.
 
 - **Gra:** wpisujesz rozdanie, a aplikacja liczy sumy, próg pierwszego wyłożenia, kto rozdaje i kto wygrał. Solo (2 do 6 osób) albo w parach.
 - **Statystyki:** wygrane, średnia na rozdanie i na partię, kanasty, zamknięcia, pary, bilans z każdym przeciwnikiem i rekordy.
 - **Dane:** kod do skopiowania (base64) albo plik JSON. Druga osoba wczytuje go u siebie, a potem każdy prowadzi swoje dane osobno.
+
+## Karty ze zdjęcia (wersja próbna)
+
+Przy „Karty wyłożone” i „Karty w ręce” stuknij aparat. Zrób zdjęcie z góry, z widocznym rogiem każdej karty, popraw znaczniki i wybierz „Wpisz”. Na razie często się myli, więc sprawdzaj każdą kartę.
+
+Zdjęcie zostaje w telefonie. Rozpoznawanie (około 20 MB, mniej po kompresji) pobiera się przy pierwszym zdjęciu, potem działa bez internetu. Skąd pochodzi model i jakie ma licencje: [foto/LICENCJE.md](foto/LICENCJE.md).
 
 ## Wyniki z Excela
 
@@ -43,7 +49,7 @@ Domyślnie klasyczna kanasta: czysta 500, mieszana 300, zamknięcie 100 (całą 
 
 ## Zmiany w kodzie
 
-Cała aplikacja jest w `index.html`. Liczenie punktów sprawdza `testy.mjs` (Node.js 20 lub nowszy):
+Cała aplikacja jest w `index.html`, a rozpoznawanie kart w folderze `foto`. Liczenie punktów sprawdza `testy.mjs` (Node.js 20 lub nowszy):
 
 ```bash
 node testy.mjs

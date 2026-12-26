@@ -195,6 +195,10 @@ textarea.in{display:block;background:var(--card);min-height:7.5rem;resize:vertic
 .sum{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.4rem 1rem;min-height:44px;font-weight:600}
 .sum b{font:700 1.41rem/1 var(--round)}
 .sum span{font-weight:400;font-size:.882rem;color:var(--ink-2)}
+.foto{position:relative;overflow:auto;max-height:52dvh;border-radius:1rem;background:#111;-webkit-overflow-scrolling:touch}.foto>div{position:relative;width:100%}.foto.duze>div{width:240%}.foto img{display:block;width:100%}
+.foto button{position:absolute;transform:translate(-50%,-50%);min-width:0;min-height:0;padding:0 .22rem;border:1.5px solid #fff;border-radius:.4rem;background:#0b6b3a;color:#fff;font:700 .7rem/1.25 system-ui;box-shadow:0 1px 3px rgba(0,0,0,.5)}
+.foto button.r{background:#c0202f}.foto button.j{background:#6b2fa0}.foto button.q{border-style:dashed;background:#a85a00}.foto button[aria-pressed=true]{outline:3px solid #ffd60a;z-index:2}
+.wybor{display:grid;grid-template-columns:repeat(5,1fr);gap:.35rem}.wybor button{min-height:2.75rem;border-radius:.7rem;background:var(--card);font-weight:650}.wybor button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .calc{padding:.1rem 0 .6rem;background:color-mix(in srgb,var(--fill) 45%,transparent)}
 .calc .row{padding-block:.05rem}.sh-body .card>li>.row:has(.step),.sh-body .card>li>.row:has(.in.n){padding-block:.1rem;padding-right:.4rem}
 .ico{width:44px;height:44px;display:grid;place-items:center;color:var(--tint);flex:none;border-radius:50%}
@@ -502,7 +506,7 @@ const ICON={
   list:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5.2l3.4 2"/>',chart:'<path d="M5 20v-7M12 20V4M19 20v-11"/>',more:'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',right:'<path d="m9 5 7 7-7 7"/>',left:'<path d="m15 5-7 7 7 7"/>',check:'<path d="m5 12.5 4.6 4.6L19 7.5"/>',
   crown:'<path d="M3.5 8.2 8 12l4-6.5 4 6.5 4.5-3.8L18.8 18H5.2z" fill="currentColor"/>',dots:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.4"/>',
-  share:'<path d="M12 15V3.5M8 7l4-3.8L16 7M7 11H5.5v9.5h13V11H17"/>',down:'<path d="M12 3.5V15M8 11.5l4 3.8 4-3.8M5 20.5h14"/>',calc:'<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01"/>',
+  share:'<path d="M12 15V3.5M8 7l4-3.8L16 7M7 11H5.5v9.5h13V11H17"/>',down:'<path d="M12 3.5V15M8 11.5l4 3.8 4-3.8M5 20.5h14"/>',camera:'<path d="M4 7.500h3.500L9 5h6l1.500 2.500H20a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8.500a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.600"/>',calc:'<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01"/>',
   trash:'<path d="M4.5 6.5h15M9 6V3.8h6V6M6.5 6.5l.9 14h9.2l.9-14M10 10.5v6M14 10.5v6"/>',edit:'<path d="M4 20l1-4.5L16.5 4 20 7.5 8.5 19z"/>',book:'<path d="M12 6c-2-1.6-4.6-2-8-2v14c3.4 0 6 .4 8 2 2-1.6 4.6-2 8-2V4c-3.4 0-6 .4-8 2zM12 6v14"/>',
   flag:'<path d="M5 21V4h13l-2.5 4.5L18 13H5"/>',copy:'<rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M5.5 15.5h-2v-12h12v2"/>',join:'<path d="M7 4v5c0 4 5 3 5 7v5M17 4v5c0 4-5 3-5 7"/>',cal:'<rect x="4" y="5" width="16" height="15.5" rx="2.5"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/>'};
 const I=(n,c='')=>new Html(`<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`);
@@ -732,7 +736,8 @@ function drawSheet(){
   $('.sh-body').scrollTop=y;
 }
 dlg.addEventListener('close',()=>{const s=SH;SH=null;document.body.append($('#toast'));dlg.replaceChildren();s?.closed?.();draw()});
-dlg.addEventListener('click',e=>{if(e.target===dlg)shut()});
+dlg.addEventListener('click',e=>{if(e.target===dlg)SH?.photo?A.photoNo():shut()});
+dlg.addEventListener('cancel',e=>{if(SH?.photo){e.preventDefault();A.photoNo()}});
 const seg=(items,attr)=>h`<div class="seg">${items.map(([v,n,on])=>h`<button ${new Html(attr)} data-v="${v}" aria-pressed="${on}">${n}</button>`)}</div>`;
 const step=(f,v,label)=>h`<span class="step"><button data-a="step" data-f="${f}" data-d="-1" aria-label="${label}: mniej">${I('minus')}</button><input id="f-${f}" data-f="${f}" inputmode="numeric" autocomplete="off" value="${v}" aria-label="${label}"><button data-a="step" data-f="${f}" data-d="1" aria-label="${label}: więcej">${I('plus')}</button></span>`;
 
@@ -769,8 +774,8 @@ const handEmpty=x=>x.out<0&&x.s.every(e=>Object.values(e).every(v=>!v));
 function openHand(g,edit){
   if(!(S.draft?.game===g.id&&S.draft.edit===(edit||null)))S.draft={game:g.id,edit:edit||null,hand:edit?structuredClone(g.hands.find(x=>x.id===edit)):newHand(g.sides.length,S.quick)};
   const k=edit?g.hands.findIndex(x=>x.id===edit):g.hands.length;
-  sheet({title:`Rozdanie ${k+1}`,done:['Zapisz','saveHand'],cancel:'dropHand',g,k,before:totals(g,k),names:sidesOf(g),i:0,calc:null,counts:{},
-    view(){return handView(this)},
+  sheet({title(){return this.photo?'Karty ze zdjęcia':`Rozdanie ${k+1}`},get done(){return this.photo?(this.photo.state==='ok'?['Wpisz','photoOk']:null):['Zapisz','saveHand']},get cancel(){return this.photo?'photoNo':'dropHand'},g,k,before:totals(g,k),names:sidesOf(g),i:0,calc:null,counts:{},
+    view(){return this.photo?photoView(this.photo):handView(this)},
     closed(){if(S.draft&&!S.draft.edit&&handEmpty(S.draft.hand)||S.draft?.edit)S.draft=null;save()}});
 }
 function handView(s){
@@ -779,7 +784,7 @@ function handView(s){
   const del=S.draft.edit?h`<div class="btns"><button class="btn soft red" data-a="delHand">Usuń rozdanie</button></div>`:'';
   if(d.quick)return h`${top}<div class="grp"><ul class="card">${s.names.map((n,i)=>h`<li><div class="row"><label class="g" for="f-pts${i}">${n}<span class="sub" style="display:block">razem <span class="num" data-sum="${i}"></span></span></label><button class="ico" data-a="neg" data-i="${i}" aria-label="${n}: zmień znak"><b aria-hidden="true">+/−</b></button><input class="in n" id="f-pts${i}" data-pts="${i}" inputmode="numeric" autocomplete="off" placeholder="0" value="${d.s[i].pts?String(d.s[i].pts).replace('-','−'):''}"></div></li>`)}</ul><p class="foot">Wpisz gotowy wynik rozdania. Kanasty i zamknięcia nie trafią wtedy do statystyk.</p></div>${warn}<div class="btns"><button class="btn" data-a="saveHand">Zapisz rozdanie</button></div>${del}`;
   const row=(f,ic,n,sub)=>h`<li><div class="row">${mini(ic)}<span class="g">${n} <span class="sub">${sub}</span></span>${step(f,e[f],n)}</div></li>`;
-  const pts=(f,n)=>h`<li><div class="row"><label class="g" for="f-${f}">${n}</label><button class="ico" data-a="calc" data-f="${f}" aria-expanded="${s.calc===f}" aria-label="${n}: policz z kart">${I('calc')}</button><input class="in n" id="f-${f}" data-f="${f}" inputmode="numeric" autocomplete="off" placeholder="0" value="${e[f]||''}"></div>${s.calc===f?h`<div class="calc">${CARDS.map(([c,v],j)=>h`<div class="row"><span class="g" style="line-height:1.15">${c} <span class="sub">po ${v}</span></span>${step(`k${j}`,s.counts[s.i+f]?.[j]||0,c)}</div>`)}</div>`:''}</li>`;
+  const pts=(f,n)=>h`<li><div class="row"><label class="g" for="f-${f}">${n}</label><button class="ico" data-a="photo" data-f="${f}" aria-label="${n}: policz ze zdjęcia">${I('camera')}</button><button class="ico" data-a="calc" data-f="${f}" aria-expanded="${s.calc===f}" aria-label="${n}: policz z kart">${I('calc')}</button><input class="in n" id="f-${f}" data-f="${f}" inputmode="numeric" autocomplete="off" placeholder="0" value="${e[f]||''}"></div>${s.calc===f?h`<div class="calc">${CARDS.map(([c,v],j)=>h`<div class="row"><span class="g" style="line-height:1.15">${c} <span class="sub">po ${v}</span></span>${step(`k${j}`,s.counts[s.i+f]?.[j]||0,c)}</div>`)}</div>`:''}</li>`;
   return h`${top}
     <div class="grp"><h2>Kto zamyka?</h2><div class="seg ${many>3?'many':''}">${[...s.names.keys(),-1].map(i=>h`<button data-a="hOut" data-v="${i}" aria-pressed="${d.out===i}">${i<0?'Nikt':s.names[i]}</button>`)}</div>
       ${d.out>=0?h`<div class="card gap"><label class="row"><span class="g">Cała ręka naraz <span class="sub">${N(R.outHand)} zamiast ${N(R.out)}</span></span><input type="checkbox" class="sw" id="h-hand" data-a="hHand" ${d.outHand?'checked':''}></label></div>`:''}</div>
@@ -788,6 +793,43 @@ function handView(s){
       <ul class="card gap">${pts('cards','Karty wyłożone')}${pts('left','Karty w ręce')}</ul>
       <div class="card gap"><div class="sum"><span id="h-how"></span><b data-tot="${s.i}"></b></div></div><p class="foot">Do wyłożonych wlicz karty z kanast, ale bez czerwonych trójek.</p></div>
     ${warn}<div class="btns">${s.i<many-1?h`<button class="btn" data-a="hSide" data-v="${s.i+1}" data-top="1">Dalej: ${s.names[s.i+1]}</button>`:h`<button class="btn" data-a="saveHand">Zapisz rozdanie</button>`}</div>${del}`;
+}
+/* Karty ze zdjęcia: rozpoznaje je foto/licznik.js w osobnym wątku, w telefonie. */
+const FK=['A','2','3r','3b','4','5','6','7','8','9','10','J','Q','K','JOKER'],FN={'3r':'3 czerwona','3b':'3 czarna',JOKER:'Joker'};
+const fg=c=>c===14?0:c<2?1:c===2?-1:c>=8?2:3,ft=c=>c===14?'JOK':FK[c][0]==='3'?'3':FK[c];
+const fsum=p=>{const k=[0,0,0,0];let red=0;for(const m of p.m)fg(m.c)<0?red++:k[fg(m.c)]++;return{k,red,pts:k.reduce((a,n,j)=>a+n*CARDS[j][1],0)}};
+let fw,fid=0;
+function photoStop(p){p.dead=true;if(p.url)URL.revokeObjectURL(p.url)}
+async function photoRun(p,file){
+  const redraw=()=>{if(SH?.photo===p)drawSheet()},fail=t=>{p.state='err';p.err=t;redraw()};
+  try{
+    p.url=URL.createObjectURL(file);const im=new Image;im.src=p.url;await im.decode();
+    const q=Math.min(1,2000/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');p.W=c.width=Math.round(im.naturalWidth*q);p.H=c.height=Math.round(im.naturalHeight*q);
+    const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,p.W,p.H);const px=x.getImageData(0,0,p.W,p.H).data.buffer;c.width=c.height=0;if(p.dead)return;redraw();
+    if(!fw)fw=new Worker('foto/licznik.js',{type:'module'});
+    const id=++fid,w=fw;
+    w.onerror=()=>{fw=null;if(!p.dead)fail(location.protocol==='file:'?'Liczenie ze zdjęcia działa tylko ze strony w internecie, nie z pliku.':'Nie udało się uruchomić rozpoznawania kart. Za pierwszym razem potrzebny jest internet.')};
+    w.onmessage=({data:d})=>{
+      if(d.id!==id||p.dead)return;
+      if(d.co==='gotowe'){p.m=d.karty;p.state='ok';redraw()}
+      else if(d.co==='blad')fail(navigator.onLine===false||/siec|fetch|load/i.test(d.tekst)?'Nie udało się pobrać rozpoznawania kart. Za pierwszym razem potrzebny jest internet.':'Nie udało się odczytać tego zdjęcia.');
+      else{p.what=d.co;p.pct=Math.round(d.ile*100);const e=$('#p-st');if(e)e.textContent=photoMsg(p)}
+    };
+    w.postMessage({id,px,W:p.W,H:p.H},[px]);
+  }catch{if(!p.dead)fail('Nie udało się otworzyć tego zdjęcia.')}
+}
+const photoMsg=p=>p.what==='pobieram'?`Pobieram rozpoznawanie kart, tylko za pierwszym razem: ${p.pct}%`:p.what?`Szukam kart: ${p.pct}%`:'Otwieram zdjęcie…';
+function photoView(p){
+  if(p.state==='err')return h`<div class="grp"><p class="warn">${p.err}</p></div><div class="btns"><button class="btn" data-a="photo" data-f="${p.f}">Wybierz inne zdjęcie</button></div>`;
+  const pic=p.W?h`<div class="foto ${p.big?'duze':''}" id="p-box"><div data-a="pTap"><img src="${p.url}" alt="Zdjęcie kart">${p.m.map((m,i)=>h`<button class="${m.c===14?'j':m.c===2?'r':''} ${m.s<.6||m.spor?'q':''}" data-a="pMark" data-i="${i}" aria-pressed="${p.sel===i}" aria-label="${FN[FK[m.c]]||FK[m.c]}${m.s<.6||m.spor?', niepewna':''}" style="left:${m.x/p.W*100}%;top:${m.y/p.H*100}%">${ft(m.c)}</button>`)}</div></div>`:'';
+  if(p.state!=='ok')return h`<div class="grp">${pic}<p class="foot" id="p-st" role="status">${photoMsg(p)}</p></div>`;
+  const s=fsum(p),un=p.m.filter(m=>m.s<.6||m.spor).length,old=SH.counts[SH.i+p.f]?.some(n=>n);
+  return h`<div class="grp">${pic}<div class="btns" style="margin-top:.5rem"><button class="btn soft" data-a="pBig">${p.big?'Pomniejsz':'Powiększ'}</button></div>
+    ${p.sel!=null?h`<h2>${p.m[p.sel]?'Jaka to karta?':'Dodaj kartę'}</h2><div class="wybor">${FK.map((n,c)=>h`<button data-a="pSet" data-v="${c}" aria-pressed="${p.m[p.sel]?.c===c}" aria-label="${FN[n]||n}">${c===14?'Joker':c===2?h`<span class="red">3 ♥♦</span>`:c===3?'3 ♠♣':n}</button>`)}</div>${p.m[p.sel]?h`<div class="btns"><button class="btn soft red" data-a="pDel">Usuń ten znacznik</button></div>`:''}`
+    :h`<p class="foot">${p.m.length?`Sprawdź znaczniki${un?`, zwłaszcza niepewne (pomarańczowe: ${un})`:''}. Stuknij znacznik, żeby poprawić, albo puste miejsce, żeby dodać kartę.`:'Nie widzę tu kart. Zrób zdjęcie z góry, tak żeby było widać róg każdej karty, albo stukaj w karty i dodaj je ręcznie.'}</p>`}</div>
+    <p class="warn">Wersja próbna: często się myli, więc porównaj każdą kartę ze zdjęciem.</p>
+    <div class="grp"><ul class="card">${CARDS.map(([n,v],j)=>h`<li><div class="row"><span class="g">${n} <span class="sub">po ${v}</span></span><b class="num">${s.k[j]}</b></div></li>`)}${s.red?h`<li><div class="row"><span class="g">Czerwone trójki <span class="sub">${p.f==='cards'?'wpiszę osobno':SH.g.rules.red3hand?'wpiszę jako trójki w ręce':'nie liczą się'}</span></span><b class="num">${s.red}</b></div></li>`:''}<li><div class="row"><b class="g">Razem, kart ${p.m.length}</b><b class="num" id="p-sum">${N(s.pts)}</b></div></li></ul></div>
+    <div class="btns"><button class="btn" data-a="photoOk">Wpisz ${N(s.pts)}</button>${old?h`<button class="btn soft" data-a="photoOk" data-add="1">Dodaj do już wpisanych</button>`:''}<button class="btn soft" data-a="photo" data-f="${p.f}">Zrób nowe zdjęcie</button></div>`;
 }
 /* Sumy odświeżają się podczas pisania, bez przerysowania pól. */
 function liveHand(){
@@ -883,6 +925,26 @@ const A={
   hOut(b){const d=S.draft.hand;d.out=+b.dataset.v;if(d.out<0)d.outHand=false;save();drawSheet();liveHand()},
   hHand(b){S.draft.hand.outHand=b.checked;save();liveHand()},
   hSide(b){SH.i=+b.dataset.v;SH.calc=null;drawSheet();liveHand();if(b.dataset.top)$('[role=tablist]',dlg).scrollIntoView({block:'start'});$(`[role=tab][data-v="${SH.i}"]`,dlg).scrollIntoView({inline:'nearest',block:'nearest'})},
+  photo(b){
+    const f=b.dataset.f,x=document.createElement('input');x.type='file';x.accept='image/*';x.id='p-file';x.hidden=true;$('#p-file')?.remove();document.body.append(x);
+    x.onchange=()=>{const file=x.files[0];x.remove();if(!file||!SH?.counts)return;if(SH.photo)photoStop(SH.photo);const p=SH.photo={f,state:'work',m:[],sel:null};drawSheet();$('.sh-body').scrollTop=0;photoRun(p,file)};x.click();
+  },
+  photoNo(){photoStop(SH.photo);SH.photo=null;drawSheet();liveHand()},
+  pBig(){SH.photo.big=!SH.photo.big;pDraw()},
+  pMark(b){const p=SH.photo;p.sel=p.sel===+b.dataset.i?null:+b.dataset.i;p.at=null;pDraw()},
+  pTap(b,e){
+    const p=SH.photo;if(p.state!=='ok'||!e)return;const r=b.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*p.W,y=(e.clientY-r.top)/r.height*p.H,k=p.W/r.width;
+    let best=null,bd=20*k;p.m.forEach((m,i)=>{const d=Math.hypot(m.x-x,m.y-y);if(d<bd){bd=d;best=i}});
+    p.sel=best??-1;p.at=best===null?{x,y}:null;pDraw();
+  },
+  pSet(b){const p=SH.photo,c=+b.dataset.v;if(p.m[p.sel])Object.assign(p.m[p.sel],{c,s:1,spor:false});else p.m.push({c,s:1,...p.at});p.sel=null;pDraw()},
+  pDel(){const p=SH.photo;p.m.splice(p.sel,1);p.sel=null;pDraw()},
+  photoOk(b){
+    const s=SH,p=s.photo,r=fsum(p),e=S.draft.hand.s[s.i],key=s.i+p.f,old=b.dataset.add?s.counts[key]:null,k=r.k.map((n,j)=>Math.min(108,n+(old?.[j]||0))),mx=2*s.g.rules.decks;
+    s.counts[key]=k;e[p.f]=k.reduce((a,n,j)=>a+n*CARDS[j][1],0);
+    const t=p.f==='cards'?'red3':s.g.rules.red3hand?'red3hand':'';if(t&&r.red)e[t]=Math.min(mx,r.red+(old?e[t]:0));
+    photoStop(p);s.photo=null;s.calc=p.f;save();drawSheet();liveHand();$('#f-'+p.f).scrollIntoView({block:'center'});
+  },
   calc(b){SH.calc=SH.calc===b.dataset.f?null:b.dataset.f;drawSheet();liveHand()},
   step(b){const f=b.dataset.f;setField(f,(parseInt($('#f-'+f).value,10)||0)+ +b.dataset.d)},
   neg(b){const e=S.draft.hand.s[+b.dataset.i],x=$('#f-pts'+b.dataset.i);e.pts=-e.pts;x.value=e.pts?String(e.pts).replace('-','−'):x.value==='−'?'':'−';x.focus();save();liveHand()},
@@ -949,7 +1011,8 @@ const A={
   demoOn(){real=S;S=demo();location.hash='staty';draw(false)},
   demoOff(){S=real;real=null;location.hash='gra';draw(false)}
 };
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&b.type!=='checkbox'&&!b.disabled)A[b.dataset.a](b)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&b.type!=='checkbox'&&!b.disabled)A[b.dataset.a](b,e)});
+function pDraw(){const a=$('#p-box'),l=a?.scrollLeft||0,t=a?.scrollTop||0;drawSheet();const n=$('#p-box');if(n){n.scrollLeft=l;n.scrollTop=t}}
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('tr[data-a]')){e.preventDefault();A[e.target.dataset.a](e.target)}});
 document.addEventListener('submit',e=>{
   e.preventDefault();const s=e.target.dataset.s;
