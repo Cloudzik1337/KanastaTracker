@@ -818,7 +818,7 @@ async function photoRun(p,file){
     w.postMessage({id,px,W:p.W,H:p.H},[px]);
   }catch{if(!p.dead)fail('Nie udało się otworzyć tego zdjęcia.')}
 }
-const photoMsg=p=>p.what==='pobieram'?`Pobieram rozpoznawanie kart, tylko za pierwszym razem: ${p.pct}%`:p.what?`Szukam kart: ${p.pct}%`:'Otwieram zdjęcie…';
+const photoMsg=p=>p.what==='pobieram'?`Pobieram najnowsze rozpoznawanie kart: ${p.pct}%`:p.what?`Szukam kart: ${p.pct}%`:'Otwieram zdjęcie…';
 function photoView(p){
   if(p.state==='err')return h`<div class="grp"><p class="warn">${p.err}</p></div><div class="btns"><button class="btn" data-a="photo" data-f="${p.f}">Wybierz inne zdjęcie</button></div>`;
   const pic=p.W?h`<div class="foto ${p.big?'duze':''}" id="p-box"><div data-a="pTap"><img src="${p.url}" alt="Zdjęcie kart">${p.m.map((m,i)=>h`<button class="${m.c===14?'j':m.c===2?'r':''} ${m.s<.6||m.spor?'q':''}" data-a="pMark" data-i="${i}" aria-pressed="${p.sel===i}" aria-label="${FN[FK[m.c]]||FK[m.c]}${m.s<.6||m.spor?', niepewna':''}" style="left:${m.x/p.W*100}%;top:${m.y/p.H*100}%">${ft(m.c)}</button>`)}</div></div>`:'';

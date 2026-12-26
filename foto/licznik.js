@@ -112,7 +112,7 @@ export async function policz(px, W, H, siec, postep = () => {}) {
 }
 
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {
-  let sesja;
+  let sesja, mam;
   const pobierz = async (adres, dalej) => {
     const r = await fetch(new URL(adres, import.meta.url));
     if (!r.ok) throw new Error('siec');
@@ -122,10 +122,10 @@ if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScop
     const b = new Uint8Array(n); let i = 0; for (const c of k) { b.set(c, i); i += c.length; }
     return b.buffer;
   };
-  const start = async mow => {
+  const start = async (plik, mow) => {
     const ort = await import('./ort.wasm.min.mjs');
     let n = 0; const dalej = b => mow((n += b) / ROZMIAR);
-    const [wasm, model] = await Promise.all([pobierz('ort-wasm-simd-threaded.wasm', dalej), pobierz('karty.onnx', dalej)]);
+    const [wasm, model] = await Promise.all([pobierz('ort-wasm-simd-threaded.wasm', dalej), pobierz(plik, dalej)]);
     ort.env.wasm.numThreads = 1; ort.env.wasm.wasmBinary = wasm; ort.env.wasm.wasmPaths = new URL('./', import.meta.url).href;
     const s = await ort.InferenceSession.create(model, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
     return async x => { const w = await s.run({ [s.inputNames[0]]: new ort.Tensor('float32', x, [1, 3, Z, Z]) }), t = w[s.outputNames[0]]; return { data: t.data, n: t.dims[2] }; };
@@ -134,9 +134,15 @@ if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScop
   self.onmessage = async ({ data: { id, px, W, H } }) => {
     const mow = (co, ile) => postMessage({ id, co, ile });
     try {
-      sesja ||= start(p => mow('pobieram', Math.min(1, p)));
+      // Numer modelu sprawdzamy przy każdym zdjęciu: gdy na stronie jest nowszy, pobiera się sam.
+      const plik = await fetch(new URL('wersja.json', import.meta.url)).then(r => r.ok ? r.json() : null).then(w => w?.model, () => null) || mam;
+      if (!plik) throw new Error('siec');
+      if (!sesja || plik !== mam) {
+        const stara = sesja, nowa = start(plik, p => mow('pobieram', Math.min(1, p)));
+        try { await nowa; sesja = nowa; mam = plik; } catch (e) { if (!stara) throw e; }
+      }
       const siec = await sesja;
       postMessage({ id, co: 'gotowe', karty: await policz(new Uint8ClampedArray(px), W, H, siec, p => mow('szukam', p)) });
-    } catch (e) { sesja = null; postMessage({ id, co: 'blad', tekst: String(e?.message || e) }); }
+    } catch (e) { sesja = mam = null; postMessage({ id, co: 'blad', tekst: String(e?.message || e) }); }
   };
 }
