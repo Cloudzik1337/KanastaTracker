@@ -1,1 +1,40 @@
-# KanastaTracker
+# Kanasta tracker
+
+Licznik punktów do kanasty na telefon. Jedna strona HTML, bez serwera, kont i bibliotek.
+
+- **Gra:** wpisujesz rozdanie, a aplikacja liczy sumy, próg pierwszego wyłożenia, kto rozdaje i kto wygrał. Solo (2 do 6 osób) albo w parach.
+- **Statystyki:** wygrane, średnia na rozdanie i na partię, kanasty, zamknięcia, pary, bilans z każdym przeciwnikiem i rekordy.
+- **Dane:** kod do skopiowania (base64) albo plik JSON. Druga osoba wczytuje go u siebie, a potem każdy prowadzi swoje dane osobno.
+
+## GitHub Pages
+
+1. W repozytorium: **Settings → Pages**.
+2. **Source:** Deploy from a branch. **Branch:** `main`, folder `/ (root)`, **Save**.
+3. Po chwili strona działa pod <https://cloudzik1337.github.io/KanastaTracker/>.
+
+Na darmowym koncie GitHub Pages wymaga publicznego repozytorium. Wyniki nie trafiają do repozytorium, zostają w telefonie.
+
+## Na telefonie
+
+Otwórz adres i dodaj stronę do ekranu głównego, zanim zapiszesz pierwszą partię:
+
+- **iPhone (Safari):** Udostępnij → Do ekranu początkowego.
+- **Android (Chrome):** menu → Dodaj do ekranu głównego.
+
+Potem działa też bez internetu. Na iPhonie aplikacja z ekranu ma osobną pamięć niż Safari.
+
+## Gdzie są dane
+
+W pamięci przeglądarki (`localStorage`, klucz `kanasta.v1`). Zwykłe ciasteczka mieszczą około 4 KB, czyli kilka partii. Wyczyszczenie danych przeglądarki usuwa wyniki, dlatego co jakiś czas zrób kopię: **Więcej → Wyślij komuś albo zrób kopię**.
+
+## Zasady
+
+Domyślnie klasyczna kanasta: czysta 500, mieszana 300, zamknięcie 100 (całą ręką 200), czerwona trójka 100, komplet 800, gra do 5000, pierwsze wyłożenie 15 / 50 / 90 / 120. Wszystko zmienisz w **Więcej → Zmień zasady domowe**. Przy bardzo nietypowych zasadach wybierz przy wpisie „Tylko wynik”.
+
+## Zmiany w kodzie
+
+Cała aplikacja jest w `index.html`. Liczenie punktów sprawdza `testy.mjs` (Node.js 20 lub nowszy):
+
+```bash
+node testy.mjs
+```

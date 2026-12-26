@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Kanasta tracker</title>
+<meta name="description" content="Licznik punktów do kanasty: rozdania, statystyki graczy i kopia danych do wysłania.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#1d3f9c" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#15275d" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kanasta">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="ikona-180.png">
+<link rel="icon" href="ikona-192.png">
+<style>
+:root{
+  color-scheme:light dark;
+  --field:#1d3f9c;--field-2:#c3d0f5;--field-line:rgba(255,255,255,.2);
+  --bg:#f2f2f4;--card:#fff;--ink:#17181c;--ink-2:#62636b;--hair:rgba(60,60,67,.2);--fill:rgba(118,118,128,.13);--thumb:#fff;
+  --tint:#2149b8;--btn:#2149b8;--red:#c8102e;--warn:#8a5300;--warn-bg:#fff3d6;
+  --glass:rgba(255,255,255,.9);
+  --grid:#e7e7ea;--axis:#c2c2c6;
+  --s0:#257de0;--s1:#f47230;--s2:#00b894;--s3:#f2a600;--s4:#ee7fac;--s5:#008a17;
+  --round:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px);
+}
+@media(prefers-color-scheme:dark){:root{
+  --field:#15275d;--field-2:#aebfee;--field-line:rgba(255,255,255,.16);
+  --bg:#0c0c0e;--card:#1c1c1f;--ink:#f3f3f5;--ink-2:#a0a1a9;--hair:rgba(255,255,255,.14);--fill:rgba(118,118,128,.28);--thumb:#5b5c64;
+  --tint:#8fb1ff;--btn:#3761dd;--red:#ff6b78;--warn:#ffd27a;--warn-bg:#3a2c0c;
+  --glass:rgba(38,38,42,.92);
+  --grid:#303034;--axis:#4a4a50;
+  --s0:#338ced;--s1:#e76624;--s2:#00a888;--s3:#d28e05;--s4:#e24d8b;--s5:#0aac23;
+}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{font:17px/1.294 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%;background:var(--bg)}
+/* Na iPhonie rozmiar tekstu bierze się z ustawień telefonu (Dynamic Type). */
+@supports(-webkit-touch-callout:none){html{font:-apple-system-body}}
+html:has(dialog[open]){overflow:hidden}
+body{margin:0;color:var(--ink);background:var(--bg);overflow-x:clip;min-height:100dvh;padding-bottom:calc(5.5rem + var(--bottom))}
+h1,h2,h3,p,ol,ul,dl,dd,figure{margin:0;padding:0}ol,ul{list-style:none}
+button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
+button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:active{opacity:.6}button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--tint);outline-offset:2px}
+.field :focus-visible{outline-color:#fff}
+svg.i{width:1.4em;height:1.4em;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-.3em}
+.w{max-width:44rem;margin-inline:auto;padding-inline:max(1rem,env(safe-area-inset-left,0px)) max(1rem,env(safe-area-inset-right,0px))}
+.num{font-family:var(--round);font-variant-numeric:tabular-nums}
+.sub{color:var(--ink-2);font-size:.882rem;line-height:1.33}
+.foot{color:var(--ink-2);font-size:.765rem;line-height:1.35;padding:.35rem 1rem 0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* Niebieskie pole: rewers karty */
+.field{background-color:var(--field);color:#fff;padding-top:calc(var(--top) + .4rem);padding-bottom:.9rem;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M14 0 28 14 14 28 0 14z' fill='none' stroke='%23fff' stroke-opacity='.075' stroke-width='1.5'/%3E%3Ccircle cx='14' cy='14' r='2' fill='%23fff' fill-opacity='.075'/%3E%3C/svg%3E")}
+.bar{display:flex;align-items:center;gap:.5rem;min-height:44px}
+.bar>:first-child{margin-right:auto}
+.bar button,.bar a{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;gap:.25rem;color:#fff;text-decoration:none;font-weight:500}
+.bar .back{margin-left:-.5rem;padding-right:.5rem}
+.field h1{font-size:1.412rem;line-height:1.2;font-weight:700;letter-spacing:-.015em;text-wrap:balance;overflow-wrap:anywhere}
+.field .lead{color:var(--field-2);font-size:.882rem;line-height:1.3;text-wrap:pretty}
+.field .bar+h1{margin-top:-.1rem}
+.nb{white-space:nowrap}
+.field:not(.empty) .fan{width:13rem;margin-top:.5rem}
+.field .fan{display:block;width:min(100%,24rem);margin:0 auto;height:auto}
+.empty{min-height:100dvh;margin-bottom:calc(-5.5rem - var(--bottom));padding-bottom:calc(5.5rem + var(--bottom));display:flex;flex-direction:column}
+.empty .w{flex:1;display:flex;flex-direction:column;justify-content:center;width:100%;text-align:center}
+.empty h1{margin-top:1.25rem;font-size:2rem}.empty .lead{margin-top:.4rem;font-size:1rem}
+
+.empty~.w{position:relative;padding-top:1rem}
+
+/* Tablica wyników */
+.board{margin-top:.6rem;display:grid;gap:.55rem}
+.board li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;column-gap:1rem;row-gap:.25rem}
+.board .nm{font-weight:600;line-height:1.2;overflow-wrap:anywhere}
+.board .nm svg{color:#ffd35c;margin-right:.15rem}
+.board small{color:var(--field-2);font-size:.824rem;font-weight:400;margin-left:.3rem;white-space:nowrap}
+.board b{font:700 1.53rem/1.1 var(--round);letter-spacing:-.01em}
+.track{grid-column:1/-1;height:.4rem;border-radius:1rem;background:var(--field-line);position:relative;overflow:hidden}
+.track i{position:absolute;inset:0 auto 0 0;background:#fff;border-radius:1rem;transition:width .45s cubic-bezier(.2,.8,.2,1)}
+.track s{position:absolute;top:0;bottom:0;width:2px;background:var(--field)}
+.scale{position:relative;height:1rem;margin-top:.2rem;color:var(--field-2);font-size:.765rem;font-variant-numeric:tabular-nums}
+.scale span{position:absolute;transform:translateX(-50%)}.scale span:last-child{transform:translateX(-100%)}
+
+/* Przyciski */
+.btn{display:flex;align-items:center;justify-content:center;gap:.5rem;width:100%;min-height:max(44px,2.7rem);padding:.4rem 1rem;border-radius:1.4rem;background:var(--btn);color:#fff;font-weight:600;text-align:center}
+.btn.soft{background:var(--fill);color:var(--tint)}
+.field .btn{background:#fff;color:#1d3f9c}
+.field .btn.soft{background:rgba(255,255,255,.16);color:#fff}
+.btns{display:grid;gap:.5rem;margin-top:.8rem}
+.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.link{color:var(--tint);font-weight:500;min-height:44px;display:inline-flex;align-items:center;gap:.3rem}
+.red{color:var(--red)!important}
+
+/* Listy */
+section{margin-top:1.05rem}
+section>h2,.grp>h2,.t{font-size:1rem;line-height:1.25;font-weight:700;padding:0 0 .4rem}.t{margin-top:1rem}
+.head{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding-bottom:.4rem}
+.head h2{font-size:1rem;font-weight:700}
+.card{background:var(--card);border-radius:1.1rem;overflow:hidden}
+.pad{padding:1rem}
+.row{display:flex;align-items:center;gap:.75rem;width:100%;min-height:44px;padding:.35rem 1rem;text-align:left;position:relative;text-decoration:none;color:inherit}
+.row+.row::before,li+li>.row::before{content:"";position:absolute;top:0;left:1rem;right:0;height:1px;background:var(--hair)}
+.row>.g{flex:1;overflow-wrap:anywhere}
+.row .val{color:var(--ink-2);text-align:right}
+.row .val.num{color:var(--ink)}
+.row>svg.i:first-child{color:var(--tint)}
+.row .ch{width:1em;height:1em;color:var(--ink-2);opacity:.7;stroke-width:2.6}
+.tag{font-size:.765rem;font-weight:600;background:var(--fill);border-radius:1rem;padding:.15rem .55rem;white-space:nowrap}
+.warn{background:var(--warn-bg);color:var(--warn);border-radius:1rem;padding:.6rem .9rem;font-size:.882rem;line-height:1.35;margin-top:.7rem}
+.warn li+li{margin-top:.35rem}
+.res{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.05rem 1rem;flex:1;align-items:baseline}
+.res .win{font-weight:650}.res>:nth-child(even){text-align:right}
+
+/* Pasek kart na dole */
+#tabs{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:max(.75rem,calc(var(--bottom) - .5rem));width:min(100% - 2rem,25rem);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:.25rem;border-radius:2rem;background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);box-shadow:0 0 0 .5px var(--hair),0 8px 28px rgba(0,0,0,.16)}
+#tabs a{display:grid;justify-items:center;gap:.1rem;padding:.25rem 0;border-radius:1.6rem;color:var(--ink-2);text-decoration:none;font-size:.7rem;font-weight:600;line-height:1.2}
+#tabs svg.i{width:1.45rem;height:1.45rem}
+#tabs a[aria-current]{color:var(--tint);background:var(--fill)}
+@media(prefers-reduced-transparency:reduce){#tabs{background:var(--card);backdrop-filter:none;-webkit-backdrop-filter:none}}
+
+/* Tabele */
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th{font-size:.765rem;font-weight:600;color:var(--ink-2);text-align:right;padding:.5rem .5rem .35rem;vertical-align:bottom;line-height:1.25}
+td{text-align:right;padding:.38rem .5rem;line-height:1.2;border-top:1px solid var(--hair);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;padding-left:1rem}th:last-child,td:last-child{padding-right:1rem}
+td small{color:var(--ink-2);font-size:.765rem;display:block}
+td .cl{color:var(--ink-2);width:1em;height:1em;stroke-width:2.6}
+.hands{table-layout:fixed}.hands th:first-child{width:2.6rem}.hands th{overflow-wrap:anywhere}
+.hands tr[data-a]{cursor:pointer}.hands tr[data-a]:active{background:var(--fill)}
+.wide .hands{min-width:34rem}
+.key{display:inline-block;width:.7rem;height:.7rem;border-radius:.2rem;background:var(--c)}
+.stats td:first-child,.stats th:first-child{position:sticky;left:0;background:var(--card);max-width:8rem;overflow:hidden;text-overflow:ellipsis}
+
+/* Wykresy */
+.chart{position:relative;padding:.7rem .75rem .35rem}
+.chart svg.plot{display:block;width:100%;height:10.5rem;touch-action:pan-y;outline-offset:-2px;border-radius:.75rem}
+.chart text{font:.7rem system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;fill:var(--ink-2);font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:.3rem 1rem;font-size:.824rem;padding:0 .25rem .35rem}
+.legend span{display:inline-flex;align-items:center;gap:.4rem}
+.legend i{width:1rem;height:3px;border-radius:2px;background:var(--c)}
+.tip{position:absolute;z-index:2;pointer-events:none;background:var(--card);color:var(--ink);border-radius:.8rem;padding:.5rem .7rem;font-size:.824rem;line-height:1.4;box-shadow:0 0 0 .5px var(--hair),0 6px 22px rgba(0,0,0,.2);white-space:nowrap;max-width:14rem}
+.tip p{display:flex;align-items:center;gap:.4rem}.tip p b{font-variant-numeric:tabular-nums}.tip p i{width:.8rem;height:3px;border-radius:2px;background:var(--c)}.tip p span{color:var(--ink-2);overflow:hidden;text-overflow:ellipsis}
+.rank{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.2rem .75rem;flex:1}
+.rank b{font-family:var(--round)}
+.rank .sub{margin-left:.35rem}
+.rank .rail{grid-column:1/-1;height:.45rem;position:relative}
+.rank .rail i{position:absolute;top:0;bottom:0;background:var(--s0);border-radius:0 4px 4px 0;min-width:2px}
+.rank .rail i.neg{border-radius:4px 0 0 4px}
+.rank .rail s{position:absolute;top:-.15rem;bottom:-.15rem;width:1px;background:var(--axis)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(6.2rem,1fr));gap:.45rem}
+.tiles>*{background:var(--card);border-radius:1rem;padding:.55rem .7rem .6rem}
+.tiles dt{color:var(--ink-2);font-size:.765rem;line-height:1.25}
+.tiles dd{font:600 1.3rem/1.15 var(--round);margin-top:.1rem}
+.tiles dd small{display:block;font:400 .765rem/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink-2);margin-top:.15rem}
+.filters{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.8rem}
+.pick{appearance:none;-webkit-appearance:none;border:0;border-radius:1.4rem;min-height:44px;padding:.4rem 2.1rem .4rem 1rem;font-weight:500;background:var(--fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='16' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 6 4-4 4 4M2 10l4 4 4-4'/%3E%3C/svg%3E") right .85rem center no-repeat;max-width:100%}
+.pick option{color:#17181c;background:#fff}
+
+/* Arkusz */
+dialog{border:0;padding:0;color:var(--ink);background:var(--bg);position:fixed;inset:auto 0 0;margin:0 auto;width:100%;max-width:38rem;max-height:calc(100dvh - var(--top) - 1.25rem);border-radius:1.9rem 1.9rem 0 0;overflow:hidden;box-shadow:0 -4px 40px rgba(0,0,0,.25)}
+dialog[open]{display:flex;flex-direction:column;animation:up .32s cubic-bezier(.2,.85,.25,1)}
+dialog::backdrop{background:rgba(0,0,0,.42);animation:fade .25s}
+@media(min-width:48rem){dialog{inset:0;margin:auto;height:fit-content;border-radius:1.9rem;max-height:88dvh}}
+@keyframes up{from{transform:translateY(40%);opacity:.3}}@keyframes fade{from{opacity:0}}
+.sh-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:.5rem;padding:.25rem .5rem .1rem}
+.sh-top h2{font-size:1rem;font-weight:600;text-align:center}
+.sh-top button{min-height:44px;padding:0 .75rem;color:var(--tint);justify-self:start}.sh-top button:last-child{justify-self:end;font-weight:600}
+.sh-body{overflow-y:auto;overscroll-behavior:contain;padding:.35rem 1rem calc(1.25rem + var(--bottom));flex:1}
+.grp{margin-top:.8rem}.grp:first-child{margin-top:.1rem}.gap{margin-top:.5rem}
+.seg{display:flex;background:var(--fill);border-radius:1.4rem;padding:.2rem;gap:.1rem}
+.seg button{flex:1 1 0;min-height:36px;border-radius:1.25rem;padding:.25rem .5rem;font-size:.882rem;font-weight:500;line-height:1.2;overflow:hidden;text-overflow:ellipsis}
+.seg button[aria-pressed=true],.seg button[aria-selected=true]{background:var(--thumb);font-weight:600;box-shadow:0 1px 5px rgba(0,0,0,.14)}
+.seg small{display:block;font-size:.824rem;color:var(--ink-2);font-weight:500}
+.seg [aria-selected=true] small{color:var(--tint)}
+.seg.many{overflow-x:auto}.seg.many button{flex:1 0 auto;min-width:3rem;max-width:8rem;padding-inline:.35rem}
+.chips{display:flex;flex-wrap:wrap;gap:.4rem}
+.chips.fit{flex-wrap:nowrap}.chips.fit .chip{flex:1;justify-content:center;padding-inline:.4rem;white-space:nowrap}.chips.fit .in{width:4.6rem;padding-inline:.5rem;text-align:center}
+.chip{min-height:44px;padding:.3rem .85rem;border-radius:1.4rem;background:var(--card);display:inline-flex;align-items:center;gap:.4rem;font-weight:500;overflow-wrap:anywhere;text-align:left}
+.chip[aria-pressed=true]{background:var(--btn);color:#fff}
+.chip .ord{font-variant-numeric:tabular-nums;opacity:.8}
+.step{display:inline-flex;align-items:center;background:var(--fill);border-radius:1.4rem;flex:none}
+.step button{width:44px;height:44px;display:grid;place-items:center;color:var(--tint)}
+.step input{width:2.3rem;height:44px;border:0;background:none;text-align:center;padding:0;font:600 1.1rem var(--round);border-radius:.5rem}
+.in{border:0;border-radius:.8rem;background:var(--fill);min-height:44px;padding:.4rem .8rem;width:100%}
+.in::placeholder,textarea::placeholder{color:var(--ink-2);opacity:1}
+.in.n{width:6.2rem;text-align:right;font:600 1.1rem var(--round);flex:none}
+.addrow{display:flex;gap:.5rem;margin-top:.6rem}.addrow .in{background:var(--card);flex:1}.addrow button{flex:none;width:auto;padding-inline:1.1rem;min-height:44px}
+textarea.in{display:block;background:var(--card);min-height:7.5rem;resize:vertical;font:.824rem/1.45 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;padding:.8rem 1rem;border-radius:1.2rem}
+.sum{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.4rem 1rem;min-height:44px;font-weight:600}
+.sum b{font:700 1.41rem/1 var(--round)}
+.sum span{font-weight:400;font-size:.882rem;color:var(--ink-2)}
+.calc{padding:.1rem 0 .6rem;background:color-mix(in srgb,var(--fill) 45%,transparent)}
+.calc .row{padding-block:.05rem}.sh-body .card>li>.row:has(.step),.sh-body .card>li>.row:has(.in.n){padding-block:.1rem;padding-right:.4rem}
+.ico{width:44px;height:44px;display:grid;place-items:center;color:var(--tint);flex:none;border-radius:50%}
+.ico[aria-expanded=true]{background:var(--fill)}
+.mini{width:1.25rem;height:1.75rem;flex:none}
+.sw{appearance:none;-webkit-appearance:none;width:3.2rem;height:1.95rem;border-radius:1rem;background:var(--fill);position:relative;flex:none;margin:0;transition:background .2s;cursor:pointer}
+.sw::after{content:"";position:absolute;inset:.15rem auto .15rem .15rem;width:1.65rem;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);transition:transform .2s}
+.sw:checked{background:var(--btn)}.sw:checked::after{transform:translateX(1.25rem)}
+
+#toast{position:fixed;z-index:9;left:50%;bottom:calc(4.9rem + var(--bottom));transform:translateX(-50%);width:max-content;max-width:calc(100% - 2rem);background:#2b2c31;color:#fff;border-radius:1.6rem;padding:.35rem .5rem .35rem 1.1rem;display:flex;align-items:center;gap:.75rem;min-height:3rem;box-shadow:0 8px 30px rgba(0,0,0,.3);font-size:.941rem}
+#toast[hidden]{display:none}#toast span{padding:.4rem .6rem .4rem 0}
+#toast button{color:#a9c3ff;font-weight:600;min-height:44px;padding:0 .75rem}
+.demo{display:flex;align-items:center;gap:.75rem;background:var(--warn-bg);color:var(--warn);font-size:.882rem;padding:calc(var(--top) + .35rem) 1rem .35rem}
+.demo span{flex:1}.demo button{font-weight:600;min-height:44px;text-decoration:underline}
+.demo+main .field{padding-top:.4rem}
+@media(prefers-reduced-motion:no-preference){.fan g{transition:transform .7s cubic-bezier(.2,.9,.25,1)}.fan.go g{animation:fan .8s cubic-bezier(.2,.9,.25,1) backwards}}
+@keyframes fan{from{transform:rotate(0)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after,::backdrop{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<noscript><div class="w" style="padding-top:3rem"><h1>Ten podgląd nie uruchamia aplikacji</h1><p>Otwórz stronę w Safari albo w Chrome. Podgląd pliku w aplikacji Pliki na iPhonie pokazuje tylko tekst.</p></div></noscript>
+<div id="demo"></div>
+<main id="v"></main>
+<nav id="tabs" aria-label="Główne"></nav>
+<dialog id="sheet" aria-labelledby="sh-t"></dialog>
+<div id="toast" role="status" hidden></div>
+<script>
+'use strict';
+/*LOGIKA: bez dostępu do strony, sprawdza ją testy.mjs*/
+const KEY='kanasta.v1';
+const DEF={target:5000,natural:500,mixed:300,wild:0,out:100,outHand:200,red3:100,red3all:800,red3neg:true,red3hand:0,min:[15,50,90,120,0],needSolo:2,needTeam:1,decks:2};
+/* [nazwa, punkty za kartę, ile kart w jednej talii] */
+const CARDS=[['Jokery',50],['Dwójki i asy',20],['Od 8 do K',10],['Od 4 do 7, czarne 3',5]];
+const EMPTY={natural:0,mixed:0,wild:0,red3:0,red3hand:0,cards:0,left:0};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const blank=()=>({app:'kanasta',v:1,players:[],games:[],rules:structuredClone(DEF),current:null,draft:null,quick:false,backup:null});
+
+const isOpen=e=>e.natural+e.mixed+e.wild>0||e.cards>0;
+function red3Pts(e,R){const v=e.red3>=2*R.decks?R.red3all:e.red3*R.red3;return R.red3neg&&!isOpen(e)?-v:v}
+function outPts(h,i,R){return h.out===i?(h.outHand?R.outHand:R.out):0}
+/* Wynik jednej strony w jednym rozdaniu. */
+function score(h,i,R){
+  const e=h.s[i];
+  if(h.quick)return e.pts;
+  return e.natural*R.natural+e.mixed*R.mixed+e.wild*R.wild+outPts(h,i,R)+red3Pts(e,R)-e.red3hand*R.red3hand+e.cards-e.left;
+}
+const totals=(g,upTo=g.hands.length)=>g.sides.map((_,i)=>g.hands.slice(0,upTo).reduce((a,h)=>a+score(h,i,g.rules),0));
+/* Ile punktów trzeba na pierwsze wyłożenie przy danym wyniku. */
+function minFor(t,R){const m=R.min;return t<0?m[0]:t<1500?m[1]:t<3000?m[2]:t<7000||!m[4]?m[3]:m[4]}
+function standing(g){const t=totals(g),max=Math.max(...t),top=t.flatMap((x,i)=>x===max?[i]:[]);return{t,max,top,winner:top.length===1?top[0]:null}}
+/* Partia kończy się po całym rozdaniu, gdy ktoś ma już cel. Wygrywa najwyższy wynik, a nie ten, kto pierwszy doszedł. */
+function settle(g){
+  g.upd=Date.now();
+  if(g.how==='manual'||g.how==='open')return g;
+  const s=standing(g);
+  if(g.hands.length&&s.max>=g.rules.target&&s.winner!==null){g.ended=g.ended||Date.now();g.how='target'}
+  else{g.ended=null;g.how=null}
+  return g;
+}
+function seats(g){const o=[];for(let k=0;k<Math.max(...g.sides.map(s=>s.length));k++)for(const s of g.sides)if(s[k])o.push(s[k]);return o}
+const dealer=g=>{const o=seats(g);return o[(g.dealer+g.hands.length)%o.length]};
+
+/* Podpowiedzi przy wpisywaniu. Nigdy nie blokują zapisu, bo zasady domowe bywają różne. */
+function check(h,g,names,before){
+  const R=g.rules,w=[],n=i=>names[i];
+  if(h.quick){h.s.forEach((e,i)=>{if(e.pts%5)w.push(`${n(i)}: wynik w kanaście dzieli się przez 5.`)});return w}
+  const sum=f=>h.s.reduce((a,e)=>a+f(e),0),max3=2*R.decks,all=590*R.decks;
+  h.s.forEach((e,i)=>{
+    const c=e.natural+e.mixed+e.wild;
+    if(e.cards%5||e.left%5)w.push(`${n(i)}: punkty z kart powinny dzielić się przez 5.`);
+    if(c&&e.cards<35*e.natural+50*e.mixed)w.push(`${n(i)}: za mało punktów z kart jak na tyle kanast. Karty w kanastach też się liczą.`);
+    else if(isOpen(e)&&!(h.out===i&&h.outHand)&&e.cards<minFor(before[i],R))w.push(`${n(i)}: pierwsze wyłożenie wymaga ${minFor(before[i],R)} punktów, a w kartach jest ${e.cards}.`);
+    if(h.out===i){
+      const need=g.mode==='team'?R.needTeam:R.needSolo;
+      if(c<need)w.push(`${n(i)}: do zamknięcia ${need===1?'potrzebna jest 1 kanasta':'potrzebne są '+need+' kanasty'}.`);
+      if(g.sides[i].length===1&&e.left)w.push(`${n(i)}: po zamknięciu w ręce nie zostają karty.`);
+    }
+  });
+  if(sum(e=>e.red3+e.red3hand)>max3)w.push(`Czerwonych trójek w grze jest tylko ${max3}.`);
+  if(sum(e=>e.cards+e.left)>all)w.push(`Wszystkie karty w grze są warte ${all} punktów, a wpisano ${sum(e=>e.cards+e.left)}.`);
+  return w;
+}
+
+/* Statystyki graczy z zakończonych partii. */
+function stats(games){
+  const P=new Map(),duo=new Map(),rec={};
+  const get=(m,k)=>{if(!m.has(k))m.set(k,{id:k,games:0,wins:0,draws:0,total:0,hands:0,pts:0,best:null,worst:null,bestGame:null,det:0,natural:0,mixed:0,wild:0,outs:0,red3:0,log:[],vs:new Map(),with:new Map()});return m.get(k)};
+  const top=(k,v,g,who,low)=>{if(!rec[k]||(low?v<rec[k].v:v>rec[k].v))rec[k]={v,g,who}};
+  let hands=0;
+  for(const g of [...games].filter(g=>g.ended&&g.hands.length).sort((a,b)=>a.at-b.at)){
+    const st=standing(g);hands+=g.hands.length;
+    if(st.winner!==null){
+      const rest=st.t.filter((_,i)=>i!==st.winner);
+      top('margin',st.max-Math.max(...rest),g,g.sides[st.winner]);
+      if(g.how==='target')top('fast',g.hands.length,g,g.sides[st.winner],true);
+    }
+    g.sides.forEach((side,i)=>{
+      const res=st.winner===i?1:st.winner===null&&st.top.includes(i)?0:-1;
+      const pts=g.hands.map(h=>score(h,i,g.rules)),det=g.hands.filter(h=>!h.quick);
+      top('game',st.t[i],g,side);pts.forEach(p=>top('hand',p,g,side));
+      const add=o=>{
+        o.games++;o.wins+=res===1;o.draws+=res===0;o.total+=st.t[i];o.hands+=pts.length;o.pts+=st.t[i];
+        for(const p of pts){if(o.best===null||p>o.best)o.best=p;if(o.worst===null||p<o.worst)o.worst=p}
+        if(o.bestGame===null||st.t[i]>o.bestGame)o.bestGame=st.t[i];
+        o.det+=det.length;for(const h of det){const e=h.s[i];o.natural+=e.natural;o.mixed+=e.mixed;o.wild+=e.wild;o.red3+=e.red3;o.outs+=h.out===i}
+        o.log.push({g,res,avg:st.t[i]/pts.length,total:st.t[i]});
+      };
+      for(const p of side){
+        const o=get(P,p);add(o);
+        for(const q of side)if(q!==p){const x=o.with.get(q)||{games:0,wins:0};x.games++;x.wins+=res===1;o.with.set(q,x)}
+        g.sides.forEach((s2,j)=>{if(j!==i)for(const q of s2){const x=o.vs.get(q)||{games:0,up:0,down:0};x.games++;x.up+=st.t[i]>st.t[j];x.down+=st.t[i]<st.t[j];o.vs.set(q,x)}});
+      }
+      if(side.length>1){const k=[...side].sort().join('|'),d=get(duo,k);d.side=side;add(d)}
+    });
+  }
+  return{players:[...P.values()],duos:[...duo.values()],rec,hands,games:games.filter(g=>g.ended&&g.hands.length).length};
+}
+
+/* Dane z pliku, kodu i pamięci telefonu przechodzą przez to samo sito. */
+const okId=x=>typeof x==='string'&&/^[A-Za-z0-9]{1,32}$/.test(x);
+const int=(x,lo,hi,d=0)=>{x=Math.round(Number(x));return Number.isFinite(x)?Math.min(hi,Math.max(lo,x)):d};
+const when=(x,d=null)=>{x=Number(x);return Number.isFinite(x)&&x>0&&x<8e12?x:d};
+const cleanName=x=>String(x??'').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g,' ').replace(/\s+/g,' ').trim().slice(0,30);
+const same=(a,b)=>a.toLocaleLowerCase('pl')===b.toLocaleLowerCase('pl');
+function cleanRules(r){
+  r=r&&typeof r==='object'?r:{};const o={};
+  for(const k in DEF){
+    if(k==='min')o.min=DEF.min.map((d,i)=>int(Array.isArray(r.min)?r.min[i]:d,0,1000,d));
+    else if(k==='red3neg')o[k]=typeof r[k]==='boolean'?r[k]:DEF[k];
+    else o[k]=r[k]==null?DEF[k]:int(r[k],0,100000,DEF[k]);
+  }
+  o.decks=int(o.decks,1,6,2);o.target=Math.max(100,o.target);return o;
+}
+function cleanHand(h,n){
+  if(!h||!Array.isArray(h.s)||h.s.length!==n)return null;
+  const quick=!!h.quick;
+  return{id:okId(h.id)?h.id:uid(),at:when(h.at,Date.now()),quick,out:quick?-1:int(h.out??-1,-1,n-1,-1),outHand:!quick&&!!h.outHand,
+    s:h.s.map(e=>{e=e||{};if(quick)return{pts:int(e.pts,-99999,99999)};const o={};for(const k in EMPTY)o[k]=int(e[k],0,k==='cards'||k==='left'?9999:30);return o})};
+}
+function clean(d){
+  if(!d||typeof d!=='object'||d.app!=='kanasta'||!Array.isArray(d.players)||!Array.isArray(d.games))throw Error('To nie są dane z tej aplikacji.');
+  if(Number(d.v)>1)throw Error('Te dane pochodzą z nowszej wersji aplikacji. Odśwież swoją i spróbuj ponownie.');
+  const o=blank(),ids=new Set();
+  for(const p of d.players.slice(0,1000)){const name=cleanName(p?.name);if(okId(p?.id)&&name&&!ids.has(p.id)){ids.add(p.id);o.players.push({id:p.id,name})}}
+  const gids=new Set();
+  for(const g of d.games.slice(0,20000)){
+    if(!g||!okId(g.id)||gids.has(g.id)||!Array.isArray(g.sides)||g.sides.length<2||g.sides.length>8)continue;
+    const flat=g.sides.flat();
+    if(!g.sides.every(s=>Array.isArray(s)&&s.length)||new Set(flat).size!==flat.length||!flat.every(p=>ids.has(p)))continue;
+    gids.add(g.id);
+    const how=['target','manual','open'].includes(g.how)?g.how:null;
+    const hands=(Array.isArray(g.hands)?g.hands:[]).slice(0,500).map(h=>cleanHand(h,g.sides.length)).filter(Boolean);
+    o.games.push({id:g.id,at:when(g.at,Date.now()),upd:when(g.upd,0),ended:how==='target'||how==='manual'?when(g.ended,Date.now()):null,how,
+      mode:g.mode==='team'?'team':'solo',sides:g.sides.map(s=>[...s]),dealer:int(g.dealer,0,50),rules:cleanRules(g.rules),hands});
+  }
+  o.rules=cleanRules(d.rules);o.quick=!!d.quick;o.backup=when(d.backup);
+  if(gids.has(d.current))o.current=d.current;
+  const dg=o.games.find(g=>g.id===d.draft?.game),dh=dg&&cleanHand(d.draft.hand,dg.sides.length);
+  if(dh)o.draft={game:dg.id,edit:okId(d.draft.edit)?d.draft.edit:null,hand:dh};
+  return o;
+}
+/* Do wysyłki idą tylko gracze, partie i zasady. Zera i ustawienia telefonu zostają w domu. */
+function forExport(S,only){
+  const games=only?S.games.filter(g=>g.id===only):S.games,used=new Set(games.flatMap(g=>g.sides.flat()));
+  return{app:'kanasta',v:1,exported:Date.now(),players:S.players.filter(p=>!only||used.has(p.id)),rules:S.rules,
+    games:games.map(g=>({...g,hands:g.hands.map(h=>({...h,s:h.s.map(e=>Object.fromEntries(Object.entries(e).filter(([,v])=>v)))}))}))};
+}
+/* Dołącza cudze dane do moich. twins: id obcych graczy, którzy są tą samą osobą co mój gracz o tym imieniu. */
+function merge(S,D,twins){
+  const out=structuredClone(S),map=new Map(),taken=new Set(),r={players:0,games:0,changed:0,same:0};
+  for(const p of D.players)if(out.players.some(x=>x.id===p.id)){map.set(p.id,p.id);taken.add(p.id)}
+  for(const p of D.players){
+    if(map.has(p.id))continue;
+    const t=twins.has(p.id)&&out.players.find(x=>same(x.name,p.name)&&!taken.has(x.id));
+    if(t){map.set(p.id,t.id);taken.add(t.id);continue}
+    let name=p.name,k=2;while(out.players.some(x=>same(x.name,name)))name=`${p.name} (${k++})`;
+    out.players.push({id:p.id,name});map.set(p.id,p.id);taken.add(p.id);r.players++;
+  }
+  for(const g of D.games){
+    const n={...structuredClone(g),sides:g.sides.map(s=>s.map(p=>map.get(p)))},i=out.games.findIndex(x=>x.id===g.id);
+    if(i<0){out.games.push(n);r.games++}
+    else if(g.upd>out.games[i].upd){out.games[i]=n;r.changed++;if(out.draft?.game===g.id)out.draft=null}
+    else r.same++;
+  }
+  return{S:out,r};
+}
+const b64=u8=>{let s='';for(let i=0;i<u8.length;i+=32768)s+=String.fromCharCode(...u8.subarray(i,i+32768));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const unb64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const LIMIT=4e7;
+async function pack(o){
+  const u=new TextEncoder().encode(JSON.stringify(o));
+  if(typeof CompressionStream==='function')return 'KANASTA1z.'+b64(new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()));
+  return 'KANASTA1j.'+b64(u);
+}
+async function unpack(text){
+  const t=String(text).trim();let json=t;
+  if(!t)throw Error('Wklej kod albo wybierz plik.');
+  if(t[0]!=='{'){
+    const c=t.replace(/\s+/g,''),m=c.match(/KANASTA(\d+)([zj])\.([\w-]+)/);
+    try{
+      if(!m)json=new TextDecoder('utf-8',{fatal:true}).decode(unb64(c.replace(/=+$/,'')));
+      else if(m[1]!=='1')throw 1;
+      else if(m[2]==='j')json=new TextDecoder('utf-8',{fatal:true}).decode(unb64(m[3]));
+      else{
+        if(typeof DecompressionStream!=='function')throw 2;
+        const rd=new Blob([unb64(m[3])]).stream().pipeThrough(new DecompressionStream('gzip')).getReader(),parts=[];let n=0;
+        for(;;){const{done,value}=await rd.read();if(done)break;n+=value.length;if(n>LIMIT){rd.cancel();throw 3}parts.push(value)}
+        json=await new Blob(parts).text();
+      }
+    }catch(e){
+      throw Error(e===1?'Ten kod pochodzi z nowszej wersji aplikacji.':e===2?'Ten telefon nie odczyta skróconego kodu. Poproś o plik.':m?'Kod jest niepełny albo uszkodzony. Skopiuj go jeszcze raz w całości.':'To nie wygląda na kod ani plik z tej aplikacji.');
+    }
+  }
+  let d;try{d=JSON.parse(json)}catch{throw Error('Plik jest niepełny albo uszkodzony.')}
+  return clean(d);
+}
+/*KONIEC LOGIKI*/
+
+/* ---------- Pomocnicze ---------- */
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+class Html{constructor(h){this.h=h}}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const val=x=>x==null||x===false?'':x instanceof Html?x.h:Array.isArray(x)?x.map(val).join(''):esc(x);
+/* Wszystko wstawiane przez h`` jest domyślnie tekstem, nigdy znacznikami. */
+const h=(s,...v)=>new Html(s.reduce((a,p,i)=>a+p+(i<v.length?val(v[i]):''),''));
+const nf=new Intl.NumberFormat('pl-PL',{useGrouping:'always',maximumFractionDigits:0}),nf1=new Intl.NumberFormat('pl-PL',{maximumFractionDigits:1,minimumFractionDigits:1});
+const N=x=>nf.format(x).replace('-','−'),N1=x=>nf1.format(x).replace('-','−'),plus=x=>(x>0?'+':'')+N(x),pct=x=>Math.round(x*100)+'%';
+const pl=(n,a,b,c)=>{const d=n%10,s=n%100;return`${N(n)} ${n===1?a:d>1&&d<5&&(s<12||s>14)?b:c}`};
+const games_=n=>pl(n,'partia','partie','partii'),hands_=n=>pl(n,'rozdanie','rozdania','rozdań'),players_=n=>pl(n,'gracz','graczy','graczy');
+const D=(t,o={day:'numeric',month:'long',year:'numeric'})=>new Intl.DateTimeFormat('pl-PL',o).format(t);
+const ymd=t=>{const d=new Date(t);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const ICON={
+  cards:'<rect x="8.5" y="3" width="11.5" height="16" rx="2.4" transform="rotate(8 14 11)"/><path d="M6.6 6.2 4.9 6.7a2 2 0 0 0-1.4 2.5l3 10.4a2 2 0 0 0 2.5 1.4l5-1.4"/>',
+  list:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5.2l3.4 2"/>',chart:'<path d="M5 20v-7M12 20V4M19 20v-11"/>',more:'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',right:'<path d="m9 5 7 7-7 7"/>',left:'<path d="m15 5-7 7 7 7"/>',check:'<path d="m5 12.5 4.6 4.6L19 7.5"/>',
+  crown:'<path d="M3.5 8.2 8 12l4-6.5 4 6.5 4.5-3.8L18.8 18H5.2z" fill="currentColor"/>',dots:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.4"/>',
+  share:'<path d="M12 15V3.5M8 7l4-3.8L16 7M7 11H5.5v9.5h13V11H17"/>',down:'<path d="M12 3.5V15M8 11.5l4 3.8 4-3.8M5 20.5h14"/>',calc:'<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01"/>',
+  trash:'<path d="M4.5 6.5h15M9 6V3.8h6V6M6.5 6.5l.9 14h9.2l.9-14M10 10.5v6M14 10.5v6"/>',edit:'<path d="M4 20l1-4.5L16.5 4 20 7.5 8.5 19z"/>',book:'<path d="M12 6c-2-1.6-4.6-2-8-2v14c3.4 0 6 .4 8 2 2-1.6 4.6-2 8-2V4c-3.4 0-6 .4-8 2zM12 6v14"/>',
+  flag:'<path d="M5 21V4h13l-2.5 4.5L18 13H5"/>',copy:'<rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M5.5 15.5h-2v-12h12v2"/>',join:'<path d="M7 4v5c0 4 5 3 5 7v5M17 4v5c0 4-5 3-5 7"/>',cal:'<rect x="4" y="5" width="16" height="15.5" rx="2.5"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/>'};
+const I=(n,c='')=>new Html(`<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`);
+const SUIT={
+  h:'M12 21.5C5 16 2 12.300 2 8.300A5.100 5.100 0 0 1 12 6.300 5.100 5.100 0 0 1 22 8.300c0 4-3 7.700-10 13.200z',
+  d:'M12 1.500 20 12 12 22.500 4 12z',
+  s:'M12 2C7 7 2 10.500 2 14.700a4.700 4.700 0 0 0 8.700 2.500L9 22h6l-1.700-4.800A4.700 4.700 0 0 0 22 14.700C22 10.500 17 7 12 2z',
+  c:'M12 2a4.900 4.900 0 0 1 4.200 7.400A4.900 4.900 0 1 1 13.500 17L15 22H9l1.500-5A4.900 4.900 0 1 1 7.800 9.400 4.900 4.900 0 0 1 12 2z'};
+/* Siedem kart tej samej rangi, czyli czysta kanasta. */
+function fan(go){
+  const s='shdcshh'.split('');s[6]='h';
+  return new Html(`<svg class="fan ${go?'go':''}" viewBox="-52 26 464 232" aria-hidden="true">${s.map((k,i)=>{
+    const a=-39+i*13,col=k==='h'||k==='d'?'#c8102e':'#1b1c20';
+    return`<g style="transform:rotate(${a}deg);transform-origin:180px 330px"><rect x="131" y="38" width="104" height="150" rx="11" fill="#000" fill-opacity=".2"/><rect x="128" y="35" width="104" height="150" rx="11" fill="#fff"/><rect x="128.500" y="35.500" width="103" height="149" rx="10.500" fill="none" stroke="#1d3f9c" stroke-opacity=".22"/><text x="147" y="66" text-anchor="middle" font-size="28" font-weight="700" font-family="ui-rounded,system-ui,sans-serif" fill="${col}">7</text><path transform="translate(137.500 72) scale(.8)" d="${SUIT[k]}" fill="${col}"/>${i===6?`<path transform="translate(152 92) scale(2.700)" d="${SUIT[k]}" fill="${col}"/>`:''}</g>`}).join('')}</svg>`);
+}
+const mini=k=>new Html(`<svg class="mini" viewBox="0 0 20 28" aria-hidden="true"><rect x=".5" y=".5" width="19" height="27" rx="3.500" fill="#fff" stroke="#8a8b93"/>${k==='wild'?'<path d="m10 7.500 2 4.400 4.700.5-3.500 3.200 1 4.700L10 17.900l-4.200 2.400 1-4.700-3.500-3.200 4.700-.5z" fill="#1d3f9c"/>':`<path transform="translate(3.400 7.400) scale(.55)" d="${SUIT[k==='mixed'?'s':k==='red3'?'d':'h']}" fill="${k==='mixed'?'#1b1c20':'#c8102e'}"/>`}</svg>`);
+
+/* ---------- Stan i zapis ---------- */
+let S=blank(),real=null,saveOk=true,broken=false;
+function load(){
+  let t=null;
+  try{t=localStorage.getItem(KEY)}catch{saveOk=false;return}
+  if(!t)return;
+  try{S=clean(JSON.parse(t))}catch{broken=true;try{localStorage.setItem(KEY+'.uszkodzone',t)}catch{}}
+}
+function save(){
+  if(real)return;
+  try{localStorage.setItem(KEY,JSON.stringify(S));saveOk=true;navigator.storage?.persist?.().catch(()=>{})}
+  catch{saveOk=false}
+}
+/* Zmiana z możliwością cofnięcia. */
+function change(fn,msg){const old=structuredClone(S);fn();save();draw();if(msg)toast(msg,()=>{S=old;save();draw()})}
+let tt;
+function toast(msg,undo){
+  const t=$('#toast');clearTimeout(tt);t.innerHTML=h`<span>${msg}</span>${undo&&h`<button>Cofnij</button>`}`.h;t.hidden=false;
+  /* Otwarty arkusz przykrywa stronę, więc komunikat musi być w nim. */
+  ($('#sheet').open?$('#sheet'):document.body).append(t);
+  if(undo)$('button',t).onclick=()=>{t.hidden=true;undo()};
+  tt=setTimeout(()=>t.hidden=true,undo?8000:3500);
+}
+const P=id=>S.players.find(p=>p.id===id)?.name??'?',G=id=>S.games.find(g=>g.id===id);
+const team=s=>s.map(P).join(' i '),sidesOf=g=>g.sides.map(team);
+const live=()=>S.games.filter(g=>!g.ended).sort((a,b)=>b.upd-a.upd);
+const played=()=>S.games.some(g=>g.ended&&g.hands.length);
+
+/* ---------- Widoki ---------- */
+const TABS=[['gra','Gra','cards'],['historia','Historia','list'],['staty','Statystyki','chart'],['wiecej','Więcej','more']];
+let F={time:'all',mode:'all',who:'all',by:'win'},graph=null;
+const route=()=>{const[a,b]=location.hash.slice(1).split('-');return[a||'gra',b]};
+const band=(title,lead,extra,acts,back)=>h`<header class="field"><div class="w">${back?h`<div class="bar"><button class="back" data-a="back">${I('left')} Wróć</button>${acts}</div><h1>${title}</h1>`:h`<div class="bar"><h1>${title}</h1>${acts}</div>`}${lead&&h`<p class="lead">${lead}</p>`}${extra}</div></header>`;
+
+function draw(keep=true){
+  const[r,id]=route(),y=scrollY;let v,tab=r;graph=null;
+  if(r==='partia'&&G(id)){v=viewGame(G(id),true);tab='historia'}
+  else if(r==='gracz'&&S.players.some(p=>p.id===id)){v=viewPlayer(id);tab='staty'}
+  else if(r==='historia')v=viewHistory();else if(r==='staty')v=viewStats();else if(r==='wiecej')v=viewMore();
+  else{v=viewPlay();tab='gra'}
+  $('#v').innerHTML=val(v);
+  $('#tabs').innerHTML=val(TABS.map(([k,n,i])=>h`<a href="#${k}" ${tab===k?new Html('aria-current="page"'):''}>${I(i)}${n}</a>`));
+  $('#demo').innerHTML=real?val(h`<div class="demo"><span>Dane przykładowe, bez zapisu</span><button data-a="demoOff">Zamknij</button></div>`):'';
+  if(graph)mountChart(graph);
+  scrollTo(0,keep?y:0);
+}
+
+function viewPlay(){
+  const g=S.current&&G(S.current);
+  if(g)return viewGame(g,false);
+  const last=[...S.games].sort((a,b)=>b.at-a.at)[0],open=live();
+  return h`<header class="field empty"><div class="w">${fan(true)}<h1>${S.games.length?'Gramy?':'Kanasta tracker'}</h1><p class="lead">${S.games.length?'Załóż partię, a wyniki i statystyki policzą się same.':'Wpisujesz rozdania, a sumy, progi otwarcia i statystyki graczy liczą się same.'}</p>
+    <div class="btns"><button class="btn" data-a="newGame">${I('plus')} Nowa partia</button>
+    ${last&&h`<button class="btn soft" data-a="again" data-id="${last.id}">Ten sam skład: ${last.sides.flat().map(P).join(', ')}</button>`}
+    ${open.length?h`<button class="btn soft" data-a="resume" data-id="${open[0].id}">Dokończ partię z ${D(open[0].at,{day:'numeric',month:'long'})}</button>`:''}
+    ${!S.games.length&&h`<div class="btns two" style="margin-top:0"><button class="btn soft" data-a="importOpen">Mam kod</button><button class="btn soft" data-a="demoOn">Zobacz przykład</button></div>`}</div></div></header>
+    ${notices()}`;
+}
+function notices(){
+  return h`${!saveOk&&h`<div class="w"><p class="warn">Ta przeglądarka nie pozwala zapisać danych, więc po zamknięciu wszystko zniknie. Wyłącz tryb prywatny albo otwórz stronę w Safari lub Chrome.</p></div>`}
+    ${broken&&h`<div class="w"><p class="warn">Zapisanych danych nie dało się odczytać. Ich kopia została w pamięci telefonu. Jeśli masz kod lub plik z kopią, zaimportuj go w zakładce Więcej.</p></div>`}`;
+}
+
+function viewGame(g,page){
+  const st=standing(g),R=g.rules,names=sidesOf(g),over=!!g.ended,n=g.hands.length,scaleMax=Math.max(R.target,1);
+  const tie=!over&&n>0&&st.max>=R.target&&st.winner===null;
+  const title=over?(st.winner!==null?`Wygrywa: ${names[st.winner]}`:'Remis'):n?`Rozdanie ${n+1}`:'Pierwsze rozdanie';
+  const lead=over?`${D(g.at)}, ${hands_(n)}${g.how==='manual'&&st.max<R.target?', zakończona przed czasem':''}`:h`Rozdaje: ${P(dealer(g))}. Gramy do ${N(R.target)}.`;
+  const marks=[1500,3000].filter(x=>x<R.target),order=over?[...names.keys()].sort((a,b)=>st.t[b]-st.t[a]):[...names.keys()];
+  const extra=h`${over&&!page&&st.winner!==null?fan(true):''}
+    <ol class="board">${order.map(i=>h`<li><div class="nm">${n&&st.top.includes(i)&&(st.winner!==null||over)?I('crown'):''} ${names[i]}${!over&&h`<small>otwarcie ${minFor(st.t[i],R)}</small>`}</div><b class="num">${N(st.t[i])}</b><div class="track"><i style="width:${Math.max(0,Math.min(100,st.t[i]/scaleMax*100))}%"></i>${marks.map(m=>h`<s style="left:${m/scaleMax*100}%"></s>`)}</div></li>`)}</ol>
+    <div class="scale" aria-hidden="true">${[...marks.filter(m=>m/scaleMax>.1&&m/scaleMax<.86),R.target].map(m=>h`<span style="left:${m/scaleMax*100}%">${N(m)}</span>`)}</div>
+    ${over?(page?'':h`<div class="btns two"><button class="btn" data-a="again" data-id="${g.id}">Rewanż</button><button class="btn soft" data-a="newGame">Nowa partia</button></div>`)
+      :h`<div class="btns"><button class="btn" data-a="hand" data-id="${g.id}">${I('plus')} ${S.draft?.game===g.id&&!S.draft.edit?'Dokończ wpis':'Dodaj rozdanie'}</button></div>`}`;
+  const acts=h`<button data-a="gameMenu" data-id="${g.id}" aria-label="Opcje partii">${I('dots')}</button>`;
+  return h`${band(title,lead,extra,acts,page)}<div class="w">${notices()}
+    ${tie&&h`<p class="warn">Remis na szczycie. Zagrajcie jeszcze jedno rozdanie albo zakończcie partię remisem w opcjach.</p>`}
+    ${n>1?h`<section><h2>Przebieg</h2><div class="card chart">${chartOf(g,names)}</div></section>`:''}
+    ${n?h`<section><h2>Rozdania</h2><div class="card scroll ${names.length>4?'wide':''}">${handTable(g,names)}</div><p class="foot">Dotknij rozdania, żeby je poprawić. Pod punktami jest suma po rozdaniu.</p></section>`
+      :h`<section><h2>Punktacja tej partii</h2>${cheat(R)}</section>`}</div>`;
+}
+function handTable(g,names){
+  const run=g.hands.map((_,k)=>totals(g,k+1));
+  return h`<table class="hands"><thead><tr><th scope="col">Nr</th>${names.map((x,i)=>h`<th scope="col"><i class="key" style="--c:var(--s${i%6})"></i> ${x}</th>`)}</tr></thead><tbody>${g.hands.map((hd,k)=>h`<tr data-a="editHand" data-id="${g.id}" data-hand="${hd.id}" tabindex="0" role="button" aria-label="Popraw rozdanie ${k+1}"><td>${k+1}</td>${names.map((_,i)=>h`<td class="num">${plus(score(hd,i,g.rules))}${hd.out===i?h` ${I('flag','cl')}<span class="sr">zamknięcie</span>`:''}<small>${N(run[k][i])}</small></td>`)}</tr>`).reverse()}</tbody></table>`;
+}
+
+function viewHistory(){
+  const all=[...S.games].sort((a,b)=>b.at-a.at),who=S.players.some(p=>p.id===F.who)?F.who:'all',list=all.filter(g=>who==='all'||g.sides.flat().includes(who));
+  const by=new Map();for(const g of list){const k=D(g.at,{month:'long',year:'numeric'});by.has(k)?by.get(k).push(g):by.set(k,[g])}
+  return h`${band('Historia',all.length?`${games_(all.length)}, ${hands_(all.reduce((a,g)=>a+g.hands.length,0))}`:'Tu pojawią się Twoje partie.')}<div class="w">
+    ${all.length>3?h`<div class="filters"><select class="pick" data-f="who" aria-label="Gracz"><option value="all">Wszyscy gracze</option>${byName().map(p=>h`<option value="${p.id}" ${who===p.id?'selected':''}>${p.name}</option>`)}</select></div>`:''}
+    ${!all.length&&h`<div class="btns"><button class="btn" data-a="newGame">${I('plus')} Nowa partia</button></div>`}
+    ${[...by].map(([m,gs])=>h`<section><h2>${m[0].toUpperCase()+m.slice(1)}</h2><ul class="card">${gs.map(gameRow)}</ul></section>`)}</div>`;
+}
+function gameRow(g){
+  const st=standing(g),names=sidesOf(g),o=[...names.keys()].sort((a,b)=>st.t[b]-st.t[a]);
+  return h`<li><a class="row" href="#partia-${g.id}"><span class="res"><span class="win">${names[o[0]]} ${!g.ended?h`<span class="tag">W toku</span>`:st.winner===null?h`<span class="tag">Remis</span>`:''}</span><b class="num">${N(st.t[o[0]])}</b><span class="sub">${o.slice(1).map((i,k)=>h`<span class="nb">${names[i]} ${N(st.t[i])}${k<o.length-2?',':''}</span> `)}</span><span class="sub">${D(g.at,{day:'numeric',month:'short'})}</span></span>${I('right','ch')}</a></li>`;
+}
+const byName=()=>[...S.players].sort((a,b)=>a.name.localeCompare(b.name,'pl'));
+
+const METRIC={
+  win:['Wygrane',o=>o.wins/o.games,pct,o=>`${o.wins} z ${o.games}`],
+  hand:['Średnio na rozdanie',o=>o.pts/o.hands,N,o=>hands_(o.hands)],
+  game:['Średnio na partię',o=>o.total/o.games,N,o=>games_(o.games)],
+  can:['Kanasty na rozdanie',o=>o.det?(o.natural+o.mixed+o.wild)/o.det:null,N1,o=>`${o.natural} czystych, ${o.mixed} mieszanych`],
+  out:['Jak często zamyka',o=>o.det?o.outs/o.det:null,pct,o=>`${o.outs} z ${hands_(o.det)}`]};
+function filtered(){
+  const now=new Date(),from=F.time==='year'?new Date(now.getFullYear(),0,1).getTime():F.time==='90'?now-90*864e5:F.time==='30'?now-30*864e5:0;
+  return S.games.filter(g=>g.at>=from&&(F.mode==='all'||g.mode===F.mode));
+}
+const filters=()=>{const both=new Set(S.games.map(g=>g.mode)).size>1,opt=(k,o)=>h`<select class="pick" data-f="${k}" aria-label="${k==='time'?'Okres':'Rodzaj partii'}">${o.map(([v,n])=>h`<option value="${v}" ${F[k]===v?'selected':''}>${n}</option>`)}</select>`;
+  return h`<div class="filters">${opt('time',[['all','Cały czas'],['year','Ten rok'],['90','Ostatnie 90 dni'],['30','Ostatnie 30 dni']])}${both?opt('mode',[['all','Solo i pary'],['solo','Tylko solo'],['team','Tylko pary']]):''}</div>`};
+function viewStats(){
+  if(!played())return h`${band('Statystyki','Pojawią się po pierwszej zakończonej partii.')}<div class="w"><div class="btns">${S.current&&G(S.current)?h`<a class="btn" style="text-decoration:none" href="#gra">Wróć do gry</a>`:h`<button class="btn" data-a="newGame">${I('plus')} Nowa partia</button>`}${!S.games.length&&h`<button class="btn soft" data-a="demoOn">Zobacz przykład</button>`}</div></div>`;
+  const T=stats(filtered()),ps=T.players;
+  if(!ps.length)return h`${band('Statystyki','Brak zakończonych partii w tym okresie.')}<div class="w">${filters()}</div>`;
+  const mw=Math.max(...ps.map(p=>p.wins)),lead=ps.filter(p=>p.wins===mw),total=T.games;
+  const title=!mw?'Na razie same remisy':lead.length===1?`Prowadzi ${P(lead[0].id)}: ${pl(mw,'wygrana','wygrane','wygranych')}`:lead.length===2?`Prowadzą ${P(lead[0].id)} i ${P(lead[1].id)}: po ${pl(mw,'wygranej','wygrane','wygranych')}`:`Na czele ${pl(lead.length,'osoba','osoby','osób')}: po ${pl(mw,'wygranej','wygrane','wygranych')}`;
+  const[mn,mf,fmt,sub]=METRIC[F.by],rows=ps.map(o=>({o,v:mf(o)})).filter(x=>x.v!==null).sort((a,b)=>b.v-a.v||b.o.wins-a.o.wins||b.o.games-a.o.games);
+  const hi=Math.max(...rows.map(r=>r.v),F.by==='win'||F.by==='out'?1:.001),lo=Math.min(0,...rows.map(r=>r.v)),x=v=>(v-lo)/(hi-lo)*100;
+  const r=T.rec,line=(n,k,f)=>r[k]&&h`<li><a class="row" href="#partia-${r[k].g.id}"><span class="g">${n}<span class="sub" style="display:block">${team(r[k].who)}, ${D(r[k].g.at)}</span></span><b class="val num">${f(r[k].v)}</b>${I('right','ch')}</a></li>`;
+  return h`${band(title,`${games_(total)}, ${hands_(T.hands)}, śr. ${N1(T.hands/total)} na partię`)}<div class="w">${filters()}
+    <section><div class="head"><h2>Ranking</h2><select class="pick" data-f="by" aria-label="Porównaj według">${Object.entries(METRIC).map(([k,m])=>h`<option value="${k}" ${F.by===k?'selected':''}>${m[0]}</option>`)}</select></div>
+      ${rows.length?h`<ul class="card">${rows.map(({o,v})=>h`<li><a class="row" href="#gracz-${o.id}"><span class="rank"><span>${P(o.id)} <span class="sub">${sub(o)}</span></span><b>${fmt(v)}</b><span class="rail"><i class="${v<0?'neg':''}" style="left:${Math.min(x(v),x(0))}%;width:${Math.abs(x(v)-x(0))}%"></i>${lo<0?h`<s style="left:${x(0)}%"></s>`:''}</span></span>${I('right','ch')}</a></li>`)}</ul>`:h`<p class="warn">Do tego zestawienia potrzebne są rozdania wpisane dokładnie, a nie sam wynik.</p>`}</section>
+    <section><h2>Wszystkie liczby</h2><div class="card scroll"><table class="stats"><thead><tr>${['Gracz','Partie','Wygrane','Śr. partia','Śr. rozdanie','Najlepsze','Najgorsze','Czyste','Mieszane','Zamknięcia'].map(t=>h`<th scope="col">${t}</th>`)}</tr></thead><tbody>${[...ps].sort((a,b)=>b.wins/b.games-a.wins/a.games).map(o=>h`<tr><td>${P(o.id)}</td><td>${o.games}</td><td>${o.wins}</td><td>${N(o.total/o.games)}</td><td>${N(o.pts/o.hands)}</td><td>${N(o.best)}</td><td>${N(o.worst)}</td><td>${o.natural}</td><td>${o.mixed}</td><td>${o.outs}</td></tr>`)}</tbody></table></div></section>
+    ${T.duos.length?h`<section><h2>Pary</h2><ul class="card">${T.duos.sort((a,b)=>b.wins/b.games-a.wins/a.games||b.games-a.games).map(o=>h`<li><div class="row"><span class="g">${team(o.side)}<span class="sub" style="display:block">średnio ${N(o.pts/o.hands)} na rozdanie</span></span><span class="val"><b class="num">${pct(o.wins/o.games)}</b><span class="sub" style="display:block">${o.wins} z ${o.games}</span></span></div></li>`)}</ul></section>`:''}
+    <section><h2>Rekordy</h2><ul class="card">${line('Najlepsze rozdanie','hand',N)}${line('Najwyższy wynik partii','game',N)}${line('Największa przewaga','margin',N)}${line('Najszybsza wygrana','fast',hands_)}</ul>
+    <p class="foot">Liczą się tylko zakończone partie. W parach wynik drużyny dostaje każda osoba z pary.</p></section></div>`;
+}
+function viewPlayer(id){
+  const o=stats(S.games).players.find(p=>p.id===id),acts=h`<button data-a="playerMenu" data-id="${id}" aria-label="Opcje gracza">${I('dots')}</button>`;
+  if(!o)return h`${band(P(id),'Nie ma jeszcze zakończonej partii.','',acts,true)}`;
+  const tile=(t,v,s)=>h`<div><dt>${t}</dt><dd>${v}${s&&h`<small>${s}</small>`}</dd></div>`,per=x=>o.det?N1(x/o.det):'–';
+  const last=o.log.slice(-20),vs=[...o.vs].sort((a,b)=>b[1].games-a[1].games),wi=[...o.with].sort((a,b)=>b[1].games-a[1].games);
+  return h`${band(P(id),`${pl(o.wins,'wygrana','wygrane','wygranych')} w ${pl(o.games,'partii','partiach','partiach')}${o.draws?`, remisy: ${o.draws}`:''}.`,'',acts,true)}<div class="w">
+    <section><dl class="tiles">${tile('Wygrane',pct(o.wins/o.games),`${o.wins} z ${o.games}`)}${tile('Średnio na rozdanie',N(o.pts/o.hands),hands_(o.hands))}${tile('Średnio na partię',N(o.total/o.games),`maks. ${N(o.bestGame)}`)}${tile('Najlepsze rozdanie',N(o.best),`min. ${N(o.worst)}`)}${tile('Kanasty na rozdanie',per(o.natural+o.mixed+o.wild),`czyste ${o.natural} mieszane ${o.mixed}${o.wild?` dzikie ${o.wild}`:''}`)}${tile('Jak często zamyka',o.det?pct(o.outs/o.det):'–',`${o.outs} z ${hands_(o.det)}`)}</dl></section>
+    ${last.length>1?h`<section><h2>Średnia na rozdanie w kolejnych partiach</h2><div class="card chart">${formChart(last,o.pts/o.hands,P(id))}</div></section>`:''}
+    ${wi.length?h`<section><h2>W parze z</h2><ul class="card">${wi.map(([q,x])=>h`<li><a class="row" href="#gracz-${q}"><span class="g">${P(q)}</span><span class="val">${x.wins} z ${x.games} wygranych</span>${I('right','ch')}</a></li>`)}</ul></section>`:''}
+    <section><h2>Przeciwko</h2><ul class="card">${vs.map(([q,x])=>h`<li><a class="row" href="#gracz-${q}"><span class="g">${P(q)}</span><span class="val">wyżej ${x.up}, niżej ${x.down}</span>${I('right','ch')}</a></li>`)}</ul><p class="foot">Ile razy partia skończyła się wyższym albo niższym wynikiem niż u tej osoby.</p></section>
+    <section><h2>Ostatnie partie</h2><ul class="card">${last.slice(-5).reverse().map(l=>gameRow(l.g))}</ul></section></div>`;
+}
+const rowBtn=(a,i,t,x='',c='')=>h`<li><button class="row ${c}" data-a="${a}" ${x}>${I(i)}<span class="g">${t}</span>${I('right','ch')}</button></li>`;
+function viewMore(){
+  return h`${band('Więcej','Gracze, zasady i kopia danych.')}<div class="w">${notices()}
+    <section><h2>Dane</h2><ul class="card">${rowBtn('exportOpen','share','Wyślij komuś albo zrób kopię')}${rowBtn('importOpen','down','Wczytaj kod lub plik')}</ul>
+      <p class="foot">Wszystko jest zapisane tylko w tej przeglądarce, na tym telefonie. ${S.backup?`Ostatnia kopia: ${D(S.backup)}.`:'Nie masz jeszcze kopii.'} Wyczyszczenie danych przeglądarki usuwa też wyniki.</p></section>
+    <section><h2>Zasady</h2><ul class="card">${rowBtn('cheatOpen','book','Ściąga z punktacji')}${rowBtn('rulesOpen','edit','Zmień zasady domowe')}</ul><p class="foot">Zmiana dotyczy nowych partii. Zasady trwającej partii zmienisz w jej opcjach.</p></section>
+    <section><h2>Gracze</h2><ul class="card">${byName().map(p=>h`<li><button class="row" data-a="playerMenu" data-id="${p.id}"><span class="g">${p.name}</span><span class="val">${games_(S.games.filter(g=>g.sides.flat().includes(p.id)).length)}</span>${I('right','ch')}</button></li>`)}${rowBtn('playerAdd','plus','Dodaj gracza')}</ul></section>
+    ${!real&&!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone?h`<section><h2>Na ekranie telefonu</h2><div class="card pad"><p>iPhone: Udostępnij, a potem „Do ekranu początkowego”.</p><p style="margin-top:.4rem">Android: menu Chrome, a potem „Dodaj do ekranu głównego”.</p></div><p class="foot">Zrób to przed pierwszą partią. Na iPhonie aplikacja z ekranu ma osobną pamięć niż Safari, a Safari może usunąć dane strony po tygodniu bez używania.</p></section>`:''}
+    <section><ul class="card">${!real&&rowBtn('demoOn','chart','Zobacz przykładowe statystyki')}${S.games.length||S.players.length?h`<li><button class="row red" data-a="wipeOpen">${I('trash','red')}<span class="g">Usuń wszystkie dane</span></button></li>`:''}</ul></section></div>`;
+}
+function cheat(R){
+  const r=(n,v)=>h`<li><div class="row"><span class="g">${n}</span><b class="val num">${v}</b></div></li>`;
+  return h`<ul class="card">${r('Czysta kanasta, bez dzikich kart',N(R.natural))}${r('Mieszana kanasta',N(R.mixed))}${R.wild?r('Kanasta z samych dzikich kart',N(R.wild)):''}${r('Zamknięcie',N(R.out))}${r('Zamknięcie całą ręką w jednym ruchu',N(R.outHand))}${r('Czerwona trójka',N(R.red3))}${r(`Wszystkie ${2*R.decks} czerwone trójki`,N(R.red3all))}${R.red3hand?r('Czerwona trójka zostawiona w ręce',N(-R.red3hand)):''}</ul>
+    <p class="foot">${R.red3neg?'Gdy strona nic nie wyłożyła, jej czerwone trójki odejmują punkty. ':''}Karty wyłożone dodają punkty, a te zostawione w ręce odejmują.</p>
+    <h2 class="t">Wartość kart</h2><ul class="card">${CARDS.map(([n,v])=>r(n,v))}</ul>
+    <h2 class="t">Pierwsze wyłożenie</h2><ul class="card">${r('Wynik poniżej zera',R.min[0])}${r('Od 0',R.min[1])}${r('Od 1500',R.min[2])}${r('Od 3000',R.min[3])}${R.min[4]?r('Od 7000',R.min[4]):''}</ul>
+    <p class="foot">Do zamknięcia: ${pl(R.needSolo,'kanasta','kanasty','kanast')} solo, ${pl(R.needTeam,'kanasta','kanasty','kanast')} w parach. Partia kończy się po rozdaniu, w którym ktoś ma co najmniej ${N(R.target)}. Wygrywa najwyższy wynik.</p>`;
+}
+
+/* ---------- Wykresy ---------- */
+function chartOf(g,names){
+  graph={x:['Start',...g.hands.map((_,k)=>`Rozdanie ${k+1}`)],short:['0',...g.hands.map((_,k)=>String(k+1))],series:names.map((n,i)=>({n,c:`var(--s${i%6})`,v:[0,...g.hands.map((_,k)=>totals(g,k+1)[i])]})),ref:{v:g.rules.target,n:'Cel'}};
+  return h`<div class="legend">${names.map((n,i)=>h`<span><i style="--c:var(--s${i%6})"></i>${n}</span>`)}</div><svg class="plot" role="img" tabindex="0" aria-label="Suma punktów po kolejnych rozdaniach. Te same liczby są w tabeli niżej."></svg><div class="tip" hidden></div>`;
+}
+function formChart(log,avg,n){
+  graph={x:log.map(l=>D(l.g.at)),short:log.map(l=>D(l.g.at,{day:'numeric',month:'numeric'})),series:[{n:'Na rozdanie',c:'var(--s0)',v:log.map(l=>l.avg)}],ref:{v:avg,n:'Średnia'},dots:true};
+  return h`<svg class="plot" role="img" tabindex="0" aria-label="${n}: średnia punktów na rozdanie w ostatnich partiach"></svg><div class="tip" hidden></div>`;
+}
+const ro=new ResizeObserver(()=>graph&&paint(graph));
+function mountChart(c){
+  const svg=$('.plot'),tip=$('.tip');if(!svg)return;c.svg=svg;c.at=null;ro.disconnect();ro.observe(svg);
+  const show=k=>{
+    c.at=k;$('.cross',svg)?.remove();if(k===null){tip.hidden=true;return}
+    const x=c.px(k);svg.insertAdjacentHTML('beforeend',`<g class="cross"><path d="M${x} ${c.T}V${c.B}" stroke="var(--axis)"/>${c.series.map(s=>`<circle cx="${x}" cy="${c.py(s.v[k])}" r="4.5" fill="${s.c}" stroke="var(--card)" stroke-width="2"/>`).join('')}</g>`);
+    tip.replaceChildren();const head=document.createElement('p');head.append(Object.assign(document.createElement('span'),{textContent:c.x[k]}));tip.append(head);
+    for(const s of [...c.series].sort((a,b)=>b.v[k]-a.v[k])){const p=document.createElement('p'),i=document.createElement('i');i.style.setProperty('--c',s.c);p.append(i,Object.assign(document.createElement('b'),{textContent:N(s.v[k])}),Object.assign(document.createElement('span'),{textContent:s.n}));tip.append(p)}
+    tip.hidden=false;const box=tip.parentElement.clientWidth,l=svg.offsetLeft+x;tip.style.left=(l+12+tip.offsetWidth>box?Math.max(4,l-12-tip.offsetWidth):l+12)+'px';tip.style.top=svg.offsetTop+4+'px';
+  };
+  const near=e=>{const x=e.clientX-svg.getBoundingClientRect().left;let b=0;c.x.forEach((_,k)=>{if(Math.abs(c.px(k)-x)<Math.abs(c.px(b)-x))b=k});show(b)};
+  svg.onpointermove=svg.onpointerdown=near;svg.onpointerleave=()=>show(null);svg.onblur=()=>show(null);
+  svg.onkeydown=e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();show(Math.max(0,Math.min(c.x.length-1,(c.at??(d>0?-1:c.x.length))+d)))}else if(e.key==='Escape')show(null)};
+}
+function paint(c){
+  const s=c.svg,W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const all=c.series.flatMap(x=>x.v),raw=Math.max(...all,c.ref.v),low=Math.min(0,...all),span=raw-low||1;
+  const step=[10,20,50,100,200,250,500,1000,2000,2500,5000,10000,20000,50000].find(q=>span/q<=4.5)||1e5;
+  const hi=Math.ceil(raw/step)*step,lo=Math.floor(low/step)*step,L=Math.max(N(hi).length,N(lo).length)*6.4+10,Rr=14;
+  c.T=12;c.B=H-24;const n=c.x.length;
+  c.px=k=>n<2?(L+W-Rr)/2:L+k*(W-Rr-L)/(n-1);c.py=v=>c.T+(hi-v)/(hi-lo)*(c.B-c.T);
+  let o='';for(let v=lo;v<=hi;v+=step)o+=`<path d="M${L} ${c.py(v)}H${W-Rr}" stroke="var(--${v===0?'axis':'grid'})"/><text x="${L-7}" y="${c.py(v)+4}" text-anchor="end">${N(v)}</text>`;
+  const every=Math.ceil(n/((W-L)/42));c.short.forEach((t,k)=>{if(k%every===0)o+=`<text x="${c.px(k)}" y="${H-6}" text-anchor="middle">${esc(t)}</text>`});
+  for(const q of c.series){
+    const pts=q.v.map((v,k)=>[c.px(k),c.py(v)]);
+    o+=`<path d="M${pts.map(p=>p.map(z=>z.toFixed(1)).join(' ')).join('L')}" fill="none" stroke="${q.c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    for(const p of c.dots?pts:pts.slice(-1))o+=`<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="${q.c}" stroke="var(--card)" stroke-width="2"/>`;
+  }
+  const ry=c.py(c.ref.v);o+=`<path d="M${L} ${ry}H${W-Rr}" stroke="var(--ink-2)" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${L+4}" y="${ry<c.T+16?ry+14:ry-6}" style="paint-order:stroke;stroke:var(--card);stroke-width:4px;fill:var(--ink)">${esc(c.ref.n)} ${N(c.ref.v)}</text>`;
+  s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.innerHTML=o;
+}
+
+/* ---------- Arkusze ---------- */
+let SH=null;const dlg=$('#sheet');
+function sheet(o){SH=o;if(!dlg.open)dlg.showModal();drawSheet();$('.sh-body').scrollTop=0}
+function shut(){if(dlg.open)dlg.close()}
+function drawSheet(){
+  const y=$('.sh-body')?.scrollTop||0,t=$('#toast'),v=SH.view();
+  if(dlg.contains(t))document.body.append(t);
+  dlg.innerHTML=h`<div class="sh-top"><button data-a="${SH.cancel||'close'}">${SH.done?'Anuluj':'Zamknij'}</button><h2 id="sh-t">${typeof SH.title==='function'?SH.title():SH.title}</h2>${SH.done?h`<button data-a="${SH.done[1]}">${SH.done[0]}</button>`:h`<span></span>`}</div><div class="sh-body">${v}</div>`.h;
+  $('.sh-body').scrollTop=y;
+}
+dlg.addEventListener('close',()=>{const s=SH;SH=null;document.body.append($('#toast'));dlg.replaceChildren();s?.closed?.();draw()});
+dlg.addEventListener('click',e=>{if(e.target===dlg)shut()});
+const seg=(items,attr)=>h`<div class="seg">${items.map(([v,n,on])=>h`<button ${new Html(attr)} data-v="${v}" aria-pressed="${on}">${n}</button>`)}</div>`;
+const step=(f,v,label)=>h`<span class="step"><button data-a="step" data-f="${f}" data-d="-1" aria-label="${label}: mniej">${I('minus')}</button><input id="f-${f}" data-f="${f}" inputmode="numeric" autocomplete="off" value="${v}" aria-label="${label}"><button data-a="step" data-f="${f}" data-d="1" aria-label="${label}: więcej">${I('plus')}</button></span>`;
+
+/* Nowa partia */
+function newGame(from){
+  const l=from||null;
+  sheet({title:'Nowa partia',done:['Zacznij','startGame'],mode:l?.mode||'solo',sel:l?l.sides.flat():[],team:l?Object.fromEntries(l.sides.flatMap((s,i)=>s.map(p=>[p,i]))):{},target:l?.rules.target||S.rules.target,first:'',
+    view(){
+      const last=new Map();for(const g of S.games)for(const p of g.sides.flat())last.set(p,Math.max(last.get(p)||0,g.at));
+      const ps=[...S.players].sort((a,b)=>(last.get(b.id)||0)-(last.get(a.id)||0)||a.name.localeCompare(b.name,'pl')),nT=this.sel.length>=6?3:2,err=gameErr(this);
+      return h`<div class="grp">${seg([['solo','Każdy za siebie',this.mode==='solo'],['team','W parach',this.mode==='team']],'data-a="ngMode"')}</div>
+      <div class="grp"><h2>Kto gra?</h2>${ps.length?h`<div class="chips">${ps.map(p=>{const k=this.sel.indexOf(p.id);return h`<button class="chip" data-a="ngPick" data-id="${p.id}" aria-pressed="${k>=0}">${k>=0?h`<span class="ord">${k+1}.</span>`:''}${p.name}</button>`})}</div>`:''}
+        <form class="addrow" data-s="ngAdd"><input class="in" id="ng-name" placeholder="Imię nowej osoby" maxlength="30" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Imię nowej osoby"><button class="btn soft">Dodaj</button></form>
+        ${this.sel.length>1&&this.mode==='solo'?h`<p class="foot">Numery to kolejność rozdawania. Zacznij od osoby, która rozdaje pierwsza.</p>`:''}</div>
+      ${this.mode==='team'&&this.sel.length>2?h`<div class="grp"><h2>Drużyny</h2><ul class="card">${this.sel.map(p=>h`<li><div class="row"><span class="g">${P(p)}</span><span style="flex:none;width:${nT*3.6}rem">${seg([...Array(nT).keys()].map(i=>[p+':'+i,i+1,(this.team[p]??0)===i]),'data-a="ngTeam"')}</span></div></li>`)}</ul></div>`:''}
+      <div class="grp"><h2>Do ilu punktów?</h2><div class="chips fit">${[5000,7500,10000].map(t=>h`<button class="chip num" data-a="ngTarget" data-v="${t}" aria-pressed="${this.target===t}">${N(t)}</button>`)}<input class="in n" style="background:var(--card)" id="ng-target" inputmode="numeric" placeholder="Inny" value="${[5000,7500,10000].includes(this.target)?'':this.target}" aria-label="Inny cel"></div><p class="foot">Klasycznie gra się do 5000. W trzy osoby często do 7500.</p></div>
+      <div class="btns"><button class="btn" data-a="startGame" id="ng-go" ${err?'disabled':''}>${err||'Zacznij partię'}</button></div>`}});
+}
+function gameErr(s){
+  if(s.sel.length<2)return'Wybierz co najmniej dwie osoby';
+  if(s.mode==='team'){if(s.sel.length<4)return'W parach potrzeba czterech osób';const c=[0,0,0];s.sel.forEach(p=>c[s.team[p]??0]++);const u=c.filter(Boolean);if(u.length<2||new Set(u).size>1)return'Drużyny muszą być równe'}
+  else if(s.sel.length>6)return'Solo może grać najwyżej sześć osób';
+  return'';
+}
+function spread(s){const n=s.sel.length>=6?3:2;s.sel.forEach((p,i)=>s.team[p]=i%n)}
+function begin(mode,sides,target,rules=S.rules,first=0){
+  const g={id:uid(),at:Date.now(),upd:Date.now(),ended:null,how:null,mode,sides,dealer:first,rules:{...structuredClone(rules),target},hands:[]};
+  S.games.push(g);S.current=g.id;return g;
+}
+
+/* Rozdanie */
+const newHand=(n,quick)=>({id:uid(),at:Date.now(),quick,out:-1,outHand:false,s:Array.from({length:n},()=>quick?{pts:0}:{...EMPTY})});
+const handEmpty=x=>x.out<0&&x.s.every(e=>Object.values(e).every(v=>!v));
+function openHand(g,edit){
+  if(!(S.draft?.game===g.id&&S.draft.edit===(edit||null)))S.draft={game:g.id,edit:edit||null,hand:edit?structuredClone(g.hands.find(x=>x.id===edit)):newHand(g.sides.length,S.quick)};
+  const k=edit?g.hands.findIndex(x=>x.id===edit):g.hands.length;
+  sheet({title:`Rozdanie ${k+1}`,done:['Zapisz','saveHand'],cancel:'dropHand',g,k,before:totals(g,k),names:sidesOf(g),i:0,calc:null,counts:{},
+    view(){return handView(this)},
+    closed(){if(S.draft&&!S.draft.edit&&handEmpty(S.draft.hand)||S.draft?.edit)S.draft=null;save()}});
+}
+function handView(s){
+  const d=S.draft.hand,R=s.g.rules,e=d.s[s.i],many=s.names.length;
+  const top=h`<div class="grp">${seg([['0','Dokładnie',!d.quick],['1','Tylko wynik',d.quick]],'data-a="hMode"')}</div>`,warn=h`<div id="h-warn"></div>`;
+  const del=S.draft.edit?h`<div class="btns"><button class="btn soft red" data-a="delHand">Usuń rozdanie</button></div>`:'';
+  if(d.quick)return h`${top}<div class="grp"><ul class="card">${s.names.map((n,i)=>h`<li><div class="row"><label class="g" for="f-pts${i}">${n}<span class="sub" style="display:block">razem <span class="num" data-sum="${i}"></span></span></label><button class="ico" data-a="neg" data-i="${i}" aria-label="${n}: zmień znak"><b aria-hidden="true">+/−</b></button><input class="in n" id="f-pts${i}" data-pts="${i}" inputmode="numeric" autocomplete="off" placeholder="0" value="${d.s[i].pts?String(d.s[i].pts).replace('-','−'):''}"></div></li>`)}</ul><p class="foot">Wpisz gotowy wynik rozdania. Kanasty i zamknięcia nie trafią wtedy do statystyk.</p></div>${warn}<div class="btns"><button class="btn" data-a="saveHand">Zapisz rozdanie</button></div>${del}`;
+  const row=(f,ic,n,sub)=>h`<li><div class="row">${mini(ic)}<span class="g">${n} <span class="sub">${sub}</span></span>${step(f,e[f],n)}</div></li>`;
+  const pts=(f,n)=>h`<li><div class="row"><label class="g" for="f-${f}">${n}</label><button class="ico" data-a="calc" data-f="${f}" aria-expanded="${s.calc===f}" aria-label="${n}: policz z kart">${I('calc')}</button><input class="in n" id="f-${f}" data-f="${f}" inputmode="numeric" autocomplete="off" placeholder="0" value="${e[f]||''}"></div>${s.calc===f?h`<div class="calc">${CARDS.map(([c,v],j)=>h`<div class="row"><span class="g" style="line-height:1.15">${c} <span class="sub">po ${v}</span></span>${step(`k${j}`,s.counts[s.i+f]?.[j]||0,c)}</div>`)}</div>`:''}</li>`;
+  return h`${top}
+    <div class="grp"><h2>Kto zamyka?</h2><div class="seg ${many>3?'many':''}">${[...s.names.keys(),-1].map(i=>h`<button data-a="hOut" data-v="${i}" aria-pressed="${d.out===i}">${i<0?'Nikt':s.names[i]}</button>`)}</div>
+      ${d.out>=0?h`<div class="card gap"><label class="row"><span class="g">Cała ręka naraz <span class="sub">${N(R.outHand)} zamiast ${N(R.out)}</span></span><input type="checkbox" class="sw" id="h-hand" data-a="hHand" ${d.outHand?'checked':''}></label></div>`:''}</div>
+    <div class="grp"><div class="seg ${many>3?'many':''}" role="tablist" aria-label="Strona">${s.names.map((n,i)=>h`<button role="tab" data-a="hSide" data-v="${i}" aria-selected="${s.i===i}">${n}<small class="num" data-tot="${i}"></small></button>`)}</div>
+      <ul class="card gap">${row('natural','natural','Czyste',N(R.natural))}${row('mixed','mixed','Mieszane',N(R.mixed))}${R.wild||e.wild?row('wild','wild','Dzikie',N(R.wild)):''}${row('red3','red3','Czerwone trójki',N(R.red3))}${R.red3hand||e.red3hand?row('red3hand','red3','Trójki w ręce',N(-R.red3hand)):''}</ul>
+      <ul class="card gap">${pts('cards','Karty wyłożone')}${pts('left','Karty w ręce')}</ul>
+      <div class="card gap"><div class="sum"><span id="h-how"></span><b data-tot="${s.i}"></b></div></div><p class="foot">Do wyłożonych wlicz karty z kanast, ale bez czerwonych trójek.</p></div>
+    ${warn}<div class="btns">${s.i<many-1?h`<button class="btn" data-a="hSide" data-v="${s.i+1}" data-top="1">Dalej: ${s.names[s.i+1]}</button>`:h`<button class="btn" data-a="saveHand">Zapisz rozdanie</button>`}</div>${del}`;
+}
+/* Sumy odświeżają się podczas pisania, bez przerysowania pól. */
+function liveHand(){
+  if(!S.draft||!$('#h-warn'))return;
+  const d=S.draft.hand,s=SH,R=s.g.rules,e=d.s[s.i];
+  $$('[data-tot]',dlg).forEach(x=>x.textContent=N(score(d,+x.dataset.tot,R)));
+  $$('[data-sum]',dlg).forEach(x=>x.textContent=N(s.before[+x.dataset.sum]+score(d,+x.dataset.sum,R)));
+  if($('#h-how')){
+    const parts=[[e.natural*R.natural+e.mixed*R.mixed+e.wild*R.wild,'kanasty'],[outPts(d,s.i,R),'zamknięcie'],[red3Pts(e,R)-e.red3hand*R.red3hand,'trójki'],[e.cards,'karty'],[-e.left,'ręka']].filter(p=>p[0]);
+    $('#h-how').textContent=parts.length?parts.map(([v,n],i)=>(i?(v<0?'− ':'+ '):v<0?'−':'')+`${N(Math.abs(v))} ${n}`).join(' '):'Jeszcze nic nie wpisano';
+  }
+  const w=handEmpty(d)?[]:check(d,s.g,s.names,s.before);
+  $('#h-warn').innerHTML=w.length?h`<ul class="warn">${w.map(x=>h`<li>${x}</li>`)}</ul>`.h:'';
+}
+function setField(f,v,typed){
+  const s=SH,e=S.draft.hand.s[s.i];v=Math.max(0,v);
+  if(f[0]==='k'&&f.length===2){
+    const key=s.i+s.calc,c=s.counts[key]||(s.counts[key]=[0,0,0,0]);c[+f[1]]=v=Math.min(v,108);
+    e[s.calc]=c.reduce((a,n,j)=>a+n*CARDS[j][1],0);$('#f-'+s.calc).value=e[s.calc]||'';
+  }else{
+    const money=f==='cards'||f==='left';v=Math.min(v,money?9999:f.startsWith('red3')?2*s.g.rules.decks:14);e[f]=v;
+    if(money&&typed){delete s.counts[s.i+f];$$('.calc input',dlg).forEach(x=>{if(s.calc===f)x.value=0})}
+  }
+  const x=$('#f-'+f);if(x&&x.value!==String(v)&&!(typed&&x.value===''))x.value=v;
+  save();liveHand();
+}
+
+/* Zasady */
+const FIELDS=[['Kanasty',[['natural','Czysta'],['mixed','Mieszana'],['wild','Z samych dzikich kart','0 wyłącza']]],['Zamknięcie',[['out','Zwykłe'],['outHand','Cała ręka w jednym ruchu'],['needSolo','Ile kanast trzeba solo'],['needTeam','Ile kanast trzeba w parach']]],
+  ['Czerwone trójki',[['red3','Jedna'],['red3all','Komplet'],['red3hand','Kara za zostawioną w ręce','0 wyłącza']]],['Pierwsze wyłożenie',[['min.0','Wynik poniżej zera'],['min.1','Od 0'],['min.2','Od 1500'],['min.3','Od 3000'],['min.4','Od 7000','0 wyłącza']]],['Partia',[['target','Gramy do'],['decks','Liczba talii']]]];
+function openRules(g){
+  sheet({title:g?'Zasady tej partii':'Zasady domowe',done:['Zapisz','saveRules'],g,R:structuredClone(g?g.rules:S.rules),
+    view(){const get=k=>k.startsWith('min.')?this.R.min[+k[4]]:this.R[k];
+      return h`${FIELDS.map(([t,fs])=>h`<div class="grp"><h2>${t}</h2><ul class="card">${fs.map(([k,n,s])=>h`<li><div class="row"><label class="g" for="r-${k}">${n}${s&&h`<span class="sub" style="display:block">${s}</span>`}</label><input class="in n" id="r-${k}" data-r="${k}" inputmode="numeric" autocomplete="off" value="${get(k)}"></div></li>`)}${t==='Czerwone trójki'?h`<li><label class="row"><span class="g">Odejmują, gdy nic nie wyłożono</span><input type="checkbox" class="sw" id="r-neg" data-a="rNeg" ${this.R.red3neg?'checked':''}></label></li>`:''}</ul></div>`)}
+      ${g?h`<p class="foot">Po zapisaniu wynik partii przeliczy się od nowa.</p>`:''}<div class="btns"><button class="btn soft" data-a="rReset">Przywróć klasyczne</button></div>`}});
+}
+
+/* Dane */
+async function openExport(only){
+  const o=forExport(S,only),code=await pack(o),g=only&&G(only);
+  sheet({title:g?'Wyślij partię':'Wyślij dane',code,json:JSON.stringify(o,null,1),only,name:`kanasta-${ymd(g?g.at:Date.now())}`,
+    view(){return h`<div class="grp"><p>${g?`${sidesOf(g).join(', ')} z ${D(g.at)}.`:`${players_(o.players.length)}, ${games_(o.games.length)}.`} Druga osoba wczyta to w zakładce Więcej. Potem każdy prowadzi swoje dane osobno.</p></div>
+      <div class="btns">${navigator.share?h`<button class="btn" data-a="shareFile">${I('share')} Udostępnij plik</button>`:''}<button class="btn ${navigator.share?'soft':''}" data-a="copyCode">${I('copy')} Kopiuj kod</button><button class="btn soft" data-a="saveFile">${I('down')} Pobierz plik JSON</button></div>
+      <div class="grp"><h2><label for="x-code">Kod</label></h2><textarea class="in" id="x-code" readonly rows="5">${code}</textarea><p class="foot">${pl(code.length,'znak','znaki','znaków')}. ${code.length>15000?'To dużo jak na jedną wiadomość w komunikatorze. Pewniej będzie wysłać plik.':'Skopiuj całość i wklej w wiadomości.'} Kod zawiera imiona graczy i wyniki.</p></div>`}});
+}
+function backedUp(){if(!SH?.only){S.backup=Date.now();save()}}
+async function copy(t){try{await navigator.clipboard.writeText(t);return true}catch{const x=$('#x-code');if(!x)return false;x.focus();x.select();x.setSelectionRange(0,1e9);try{return document.execCommand('copy')}catch{return false}}}
+function openImport(){
+  sheet({title:'Wczytaj dane',text:'',D:null,err:'',twins:new Set(),
+    view(){
+      const d=this.D,pv=d&&merge(S,d,this.twins).r,tw=d?d.players.filter(p=>!S.players.some(x=>x.id===p.id)&&S.players.some(x=>same(x.name,p.name))):[];
+      return h`<div class="grp"><textarea class="in" id="i-text" rows="5" placeholder="Wklej tu kod albo JSON" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Kod albo JSON"></textarea>
+        <div class="btns"><label class="btn soft" style="cursor:pointer">${I('down')} Wybierz plik<input type="file" id="i-file" class="sr" accept=".json,.txt,application/json,text/plain"></label></div></div>
+      ${this.err&&h`<p class="warn" role="alert">${this.err}</p>`}
+      ${d&&h`<div class="grp"><h2>W środku</h2><ul class="card"><li><div class="row"><span class="g">${players_(d.players.length)}</span><span class="val">${pv.players?`${N(pv.players)} nowych`:'bez nowych'}</span></div></li><li><div class="row"><span class="g">${games_(d.games.length)}</span><span class="val">${[pv.games&&`${N(pv.games)} nowych`,pv.changed&&`${N(pv.changed)} poprawionych`,pv.same&&`${N(pv.same)} już masz`].filter(Boolean).join(', ')||'brak'}</span></div></li></ul></div>
+        ${tw.length?h`<div class="grp"><h2>Czy to te same osoby?</h2><ul class="card">${tw.map(p=>h`<li><label class="row"><span class="g">${p.name}<span class="sub" style="display:block">${this.twins.has(p.id)?'Statystyki się połączą':'Dojdzie jako osobny gracz'}</span></span><input type="checkbox" class="sw" id="tw-${p.id}" data-a="twin" data-id="${p.id}" ${this.twins.has(p.id)?'checked':''}></label></li>`)}</ul></div>`:''}
+        <div class="btns"><button class="btn" data-a="doMerge">${S.games.length||S.players.length?'Dołącz do moich':'Wczytaj'}</button>${S.games.length?h`<button class="btn soft red" data-a="doReplace">Zastąp moje dane</button>`:''}</div>`}`}});
+}
+async function readImport(t){
+  const s=SH;if(!s||!('twins' in s))return;s.err='';s.D=null;
+  if(String(t).trim())try{const d=await unpack(t);if(!d.players.length&&!d.games.length)throw Error('W tym kodzie nie ma graczy ani partii.');s.D=d;s.twins=new Set(d.players.filter(p=>S.players.some(x=>same(x.name,p.name))).map(p=>p.id))}catch(e){s.err=e.message}
+  if(SH!==s)return;const old=$('#i-text')?.value;drawSheet();$('#i-text').value=s.file?'':old;s.file=false;
+}
+const sure=(title,text,btn,act,data='')=>sheet({title,view:()=>h`<div class="grp"><p>${text}</p></div><div class="btns"><button class="btn soft red" data-a="${act}" ${data}>${btn}</button></div>`});
+const nameSheet=(title,value,act,id='')=>{sheet({title,done:['Zapisz',act],id,view:()=>h`<form class="grp" data-s="${act}"><input class="in" style="background:var(--card)" id="n-name" maxlength="30" value="${value}" placeholder="Imię" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Imię"><p class="warn" id="n-err" hidden></p></form>`});$('#n-name').focus()};
+function readName(but){const n=cleanName($('#n-name').value),e=$('#n-err'),bad=!n?'Wpisz imię.':S.players.some(p=>p.id!==but&&same(p.name,n))?'Taka osoba już jest na liście.':'';if(bad){e.textContent=bad;e.hidden=false;return null}return n}
+
+/* ---------- Akcje ---------- */
+const A={
+  back(){history.length>1?history.back():location.hash='historia'},close:shut,
+  newGame(){newGame(S.games.length?[...S.games].sort((a,b)=>b.at-a.at)[0]:null)},
+  again(b){const l=G(b.dataset.id);change(()=>begin(l.mode,l.sides.map(s=>[...s]),l.rules.target,l.rules,(l.dealer+l.hands.length)%seats(l).length),'Nowa partia');location.hash='gra';scrollTo(0,0)},
+  resume(b){S.current=b.dataset.id;save();location.hash='gra';draw(false)},
+  ngMode(b){SH.mode=b.dataset.v;if(SH.mode==='team'&&gameErr(SH))spread(SH);drawSheet()},
+  ngPick(b){const i=SH.sel.indexOf(b.dataset.id);i<0?SH.sel.push(b.dataset.id):SH.sel.splice(i,1);spread(SH);drawSheet()},
+  ngTeam(b){const[p,i]=b.dataset.v.split(':');SH.team[p]=+i;drawSheet()},
+  ngTarget(b){SH.target=+b.dataset.v;drawSheet()},
+  startGame(){
+    const s=SH;if(gameErr(s)){toast(gameErr(s));return}
+    const sides=s.mode==='solo'?s.sel.map(p=>[p]):[0,1,2].map(i=>s.sel.filter(p=>(s.team[p]??0)===i)).filter(x=>x.length);
+    begin(s.mode,sides,Math.max(100,s.target||5000));save();location.hash='gra';shut();scrollTo(0,0);
+  },
+  hand(b){openHand(G(b.dataset.id));liveHand()},
+  editHand(b){openHand(G(b.dataset.id),b.dataset.hand);liveHand()},
+  hMode(b){
+    const q=b.dataset.v==='1',d=S.draft.hand;if(d.quick===q)return;
+    const R=SH.g.rules,n=d.s.length,pts=d.s.map((_,i)=>score(d,i,R));
+    if(!d.quick)SH.full=structuredClone(d);
+    if(q){d.quick=true;d.out=-1;d.outHand=false;d.s=pts.map(p=>({pts:p}))}
+    else if(SH.full){Object.assign(d,SH.full)}else Object.assign(d,{quick:false,s:newHand(n,false).s});
+    if(!S.draft.edit)S.quick=q;save();drawSheet();liveHand();
+  },
+  hOut(b){const d=S.draft.hand;d.out=+b.dataset.v;if(d.out<0)d.outHand=false;save();drawSheet();liveHand()},
+  hHand(b){S.draft.hand.outHand=b.checked;save();liveHand()},
+  hSide(b){SH.i=+b.dataset.v;SH.calc=null;drawSheet();liveHand();if(b.dataset.top)$('[role=tablist]',dlg).scrollIntoView({block:'start'});$(`[role=tab][data-v="${SH.i}"]`,dlg).scrollIntoView({inline:'nearest',block:'nearest'})},
+  calc(b){SH.calc=SH.calc===b.dataset.f?null:b.dataset.f;drawSheet();liveHand()},
+  step(b){const f=b.dataset.f;setField(f,(parseInt($('#f-'+f).value,10)||0)+ +b.dataset.d)},
+  neg(b){const e=S.draft.hand.s[+b.dataset.i],x=$('#f-pts'+b.dataset.i);e.pts=-e.pts;x.value=e.pts?String(e.pts).replace('-','−'):x.value==='−'?'':'−';x.focus();save();liveHand()},
+  dropHand(){
+    const d=S.draft,keep=d&&!d.edit&&!handEmpty(d.hand);S.draft=null;save();shut();
+    if(keep)toast('Wpis odrzucony',()=>{S.draft=d;save();draw()});
+  },
+  saveHand(){
+    const{g,k}=SH,d=S.draft,was=!!g.ended;if(!d)return;
+    if(!d.edit&&handEmpty(d.hand)){toast('Najpierw wpisz punkty');return}
+    const old=structuredClone(S);old.draft=null;const id=g.id;S.draft=null;
+    const t=G(id);if(d.edit)t.hands[k]=d.hand;else t.hands.push(d.hand);settle(t);save();shut();
+    if(!was&&t.ended)scrollTo(0,0);
+    toast(d.edit?`Rozdanie ${k+1} poprawione`:`Rozdanie ${k+1} zapisane`,()=>{S=old;save();draw()});
+  },
+  delHand(){const{g,k}=SH;shut();change(()=>{const t=G(g.id);t.hands.splice(k,1);settle(t)},`Rozdanie ${k+1} usunięte`)},
+  gameMenu(b){
+    const g=G(b.dataset.id),x=h`data-id="${g.id}"`,st=standing(g);
+    sheet({title:'Partia',view:()=>h`<div class="grp"><ul class="card">${g.hands.length?rowBtn('shareText','share','Wyślij wynik jako tekst',x):''}${rowBtn('exportGame','copy','Wyślij partię do innej aplikacji',x)}</ul></div>
+      <div class="grp"><ul class="card">${!g.ended?rowBtn('nextDealer','cards',`Rozdaje: ${P(dealer(g))}. Zmień`,x):''}${rowBtn('gameRules','edit','Zasady tej partii',x)}<li><label class="row">${I('cal')}<span class="g">Data</span><input type="date" class="in" style="width:auto" id="g-date" data-id="${g.id}" value="${ymd(g.at)}" max="${ymd(Date.now())}"></label></li></ul></div>
+      <div class="grp"><ul class="card">${!g.ended?h`${g.hands.length?rowBtn('endGame','flag',st.winner===null?'Zakończ remisem':'Zakończ partię teraz',x):''}${S.current===g.id?rowBtn('park','list','Odłóż i zagraj inną',x):rowBtn('resume2','cards','Graj dalej',x)}`:rowBtn('reopen','cards','Wznów i graj dalej',x)}<li><button class="row red" data-a="delGame" ${x}>${I('trash','red')}<span class="g">Usuń partię</span></button></li></ul></div>`});
+  },
+  nextDealer(b){const g=G(b.dataset.id);g.dealer=(g.dealer+1)%seats(g).length;g.upd=Date.now();save();shut();toast(`Rozdaje: ${P(dealer(g))}`)},
+  gameRules(b){openRules(G(b.dataset.id))},rulesOpen(){openRules(null)},
+  endGame(b){shut();change(()=>{const g=G(b.dataset.id);g.how='manual';g.ended=Date.now();settle(g)},'Partia zakończona');scrollTo(0,0)},
+  reopen(b){shut();change(()=>{const g=G(b.dataset.id);g.ended=null;g.how=standing(g).max>=g.rules.target?'open':null;g.upd=Date.now();S.current=g.id},'Partia wznowiona');location.hash='gra'},
+  resume2(b){shut();A.resume(b)},park(){shut();change(()=>{S.current=null},'Partia czeka w historii')},
+  delGame(b){const id=b.dataset.id;shut();if(route()[0]==='partia')location.hash='historia';change(()=>{S.games=S.games.filter(g=>g.id!==id);if(S.current===id)S.current=null;if(S.draft?.game===id)S.draft=null},'Partia usunięta')},
+  async shareText(b){
+    const g=G(b.dataset.id),st=standing(g),n=sidesOf(g),t=[`Kanasta, ${D(g.at)}`,...[...n.keys()].sort((a,c)=>st.t[c]-st.t[a]).map((i,k)=>`${k+1}. ${n[i]}: ${N(st.t[i])}`),`${hands_(g.hands.length)}${g.ended?'':', partia trwa'}`].join('\n');
+    if(navigator.share)try{await navigator.share({text:t});return shut()}catch(e){if(e.name==='AbortError')return}
+    shut();toast(await copy(t)?'Wynik skopiowany':'Nie udało się skopiować wyniku');
+  },
+  exportGame(b){openExport(b.dataset.id)},exportOpen(){if(!S.games.length&&!S.players.length)return toast('Nie ma jeszcze czego wysłać');openExport()},importOpen:openImport,
+  async copyCode(){const ok=await copy(SH.code);if(ok)backedUp();toast(ok?'Kod skopiowany':'Zaznacz kod i skopiuj go ręcznie')},
+  async shareFile(){
+    const{name,json}=SH,fs=[new File([json],name+'.json',{type:'application/json'}),new File([json],name+'.txt',{type:'text/plain'})],f=fs.find(x=>navigator.canShare?.({files:[x]}));
+    try{await navigator.share(f?{files:[f]}:{text:SH.code});backedUp()}catch(e){if(e.name!=='AbortError')toast('Udostępnianie nie zadziałało. Skopiuj kod albo pobierz plik.')}
+  },
+  saveFile(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([SH.json],{type:'application/json'}));a.download=SH.name+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);backedUp();toast('Plik jest w pobranych')},
+  twin(b){b.checked?SH.twins.add(b.dataset.id):SH.twins.delete(b.dataset.id);const t=$('#i-text').value;drawSheet();$('#i-text').value=t},
+  doMerge(){const{D:d,twins}=SH;shut();let r;change(()=>{({S,r}=merge(S,d,twins))});toast(r.games+r.changed+r.players?`Wczytano: ${games_(r.games+r.changed)}, ${players_(r.players)}`:'Masz już wszystko z tego kodu')},
+  doReplace(){const d=SH.D;shut();change(()=>{d.quick=S.quick;S=d},'Dane zastąpione')},
+  cheatOpen(){sheet({title:'Punktacja',view:()=>h`<div class="grp">${cheat(S.rules)}</div>`})},
+  rNeg(b){SH.R.red3neg=b.checked},rReset(){SH.R={...structuredClone(DEF)};drawSheet()},
+  saveRules(){const R=cleanRules(SH.R),id=SH.g?.id;shut();change(()=>{if(id){const g=G(id);g.rules=R;settle(g)}else S.rules=R},'Zasady zapisane')},
+  playerAdd(){nameSheet('Nowy gracz','','addPlayer')},
+  addPlayer(){const n=readName();if(!n)return;S.players.push({id:uid(),name:n});save();shut();toast(`${n}: dodano`)},
+  playerMenu(b){
+    const id=b.dataset.id,x=h`data-id="${id}"`,n=S.games.filter(g=>g.sides.flat().includes(id)).length;
+    sheet({title:P(id),view:()=>h`<div class="grp"><ul class="card">${n&&route()[0]!=='gracz'?rowBtn('goPlayer','chart','Statystyki',x):''}${rowBtn('renameOpen','edit','Zmień imię',x)}${S.players.length>1?rowBtn('joinOpen','join','Połącz z inną osobą',x):''}${!n?h`<li><button class="row red" data-a="delPlayer" ${x}>${I('trash','red')}<span class="g">Usuń gracza</span></button></li>`:''}</ul>${n?h`<p class="foot">Tej osoby nie można usunąć, bo ma zapisane partie: ${n}.</p>`:''}</div>`});
+  },
+  goPlayer(b){shut();location.hash='gracz-'+b.dataset.id},
+  renameOpen(b){nameSheet('Zmień imię',P(b.dataset.id),'rename',b.dataset.id)},
+  rename(){const id=SH.id,n=readName(id);if(!n)return;shut();change(()=>{S.players.find(p=>p.id===id).name=n},'Imię zmienione')},
+  joinOpen(b){
+    const id=b.dataset.id,mine=S.games.filter(g=>g.sides.flat().includes(id)),can=byName().filter(p=>p.id!==id&&!mine.some(g=>g.sides.flat().includes(p.id)));
+    sheet({title:'Połącz',view:()=>h`<div class="grp"><p>Wszystkie partie gracza ${P(id)} przejdą na wybraną osobę.</p>${can.length?h`<ul class="card" style="margin-top:1rem">${can.map(p=>rowBtn('join','join',p.name,h`data-id="${id}" data-to="${p.id}"`))}</ul>`:h`<p class="warn">Z każdą osobą na liście była już wspólna partia, więc to różni gracze.</p>`}</div>`});
+  },
+  join(b){const{id,to}=b.dataset;shut();if(route()[0]==='gracz')location.hash='gracz-'+to;change(()=>{for(const g of S.games)if(g.sides.flat().includes(id)){g.sides=g.sides.map(s=>s.map(p=>p===id?to:p));g.upd=Date.now()}S.players=S.players.filter(p=>p.id!==id)},'Gracze połączeni')},
+  delPlayer(b){const id=b.dataset.id;shut();if(route()[0]==='gracz')location.hash='wiecej';change(()=>{S.players=S.players.filter(p=>p.id!==id)},'Gracz usunięty')},
+  wipeOpen(){sure('Usunąć wszystko?',`Znikną gracze, partie i statystyki (${games_(S.games.length)}). ${S.backup?`Ostatnia kopia jest z ${D(S.backup)}.`:'Nie masz jeszcze kopii, więc najpierw wyślij sobie kod.'}`,'Usuń wszystkie dane','wipe')},
+  wipe(){shut();change(()=>{S=blank()},'Dane usunięte')},
+  demoOn(){real=S;S=demo();location.hash='staty';draw(false)},
+  demoOff(){S=real;real=null;location.hash='gra';draw(false)}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&b.type!=='checkbox'&&!b.disabled)A[b.dataset.a](b)});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('tr[data-a]')){e.preventDefault();A[e.target.dataset.a](e.target)}});
+document.addEventListener('submit',e=>{
+  e.preventDefault();const s=e.target.dataset.s;
+  if(s!=='ngAdd')return A[s]();
+  const n=cleanName($('#ng-name').value);if(!n)return;
+  let p=S.players.find(x=>same(x.name,n));if(!p){p={id:uid(),name:n};S.players.push(p);save()}
+  if(!SH.sel.includes(p.id)){SH.sel.push(p.id);spread(SH)}
+  drawSheet();$('#ng-name').focus();
+});
+let it;
+document.addEventListener('input',e=>{
+  const x=e.target,d=x.dataset;
+  if(x.id==='i-text'){clearTimeout(it);it=setTimeout(()=>readImport(x.value),250);return}
+  if(x.closest('dialog')&&d.f){const c=x.value.replace(/\D/g,'').slice(0,5);if(c!==x.value)x.value=c;setField(d.f,parseInt(c,10)||0,true)}
+  else if(d.pts!==undefined){const neg=/^\s*[-−]/.test(x.value),c=x.value.replace(/\D/g,'').slice(0,5);x.value=(neg?'−':'')+c;S.draft.hand.s[+d.pts].pts=(neg?-1:1)*(parseInt(c,10)||0);save();liveHand()}
+  else if(d.r){const v=parseInt(x.value=x.value.replace(/\D/g,'').slice(0,6),10)||0;if(d.r.startsWith('min.'))SH.R.min[+d.r[4]]=v;else SH.R[d.r]=v}
+  else if(x.id==='ng-target'){SH.target=parseInt(x.value=x.value.replace(/\D/g,'').slice(0,6),10)||5000;$$('[data-a=ngTarget]',dlg).forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===SH.target))}
+});
+document.addEventListener('focusin',e=>{if(e.target.matches('.step input,.in.n'))requestAnimationFrame(()=>e.target.select?.())});
+document.addEventListener('change',e=>{
+  const x=e.target;
+  if(x.type==='checkbox'&&x.dataset.a)A[x.dataset.a](x);
+  else if(x.matches('select[data-f]')){F[x.dataset.f]=x.value;draw()}
+  else if(x.id==='i-file'&&x.files[0]){const f=x.files[0];if(f.size>LIMIT){SH.err='Ten plik jest za duży.';SH.D=null;drawSheet()}else{SH.file=true;f.text().then(readImport)}}
+  else if(x.id==='g-date'&&x.value){const g=G(x.dataset.id),[y,m,d]=x.value.split('-').map(Number),t=new Date(g.at);t.setFullYear(y,m-1,d);g.at=t.getTime();g.upd=Date.now();save();toast('Data zmieniona')}
+});
+addEventListener('hashchange',()=>{shut();draw(false)});
+/* Druga karta z tą samą stroną: bierzemy nowszy zapis. */
+addEventListener('storage',e=>{if(e.key===KEY&&!real&&!dlg.open){load();draw()}});
+
+/* Przykład: te same osoby i liczby za każdym razem, tylko w pamięci. */
+function demo(){
+  let z=7;const rnd=()=>(z=z*16807%2147483647)/2147483647,ri=(a,b)=>a+Math.floor(rnd()*(b-a+1)),o=blank(),ids=['Ola','Marek','Kasia','Tomek'].map((name,i)=>{const id='demo'+i;o.players.push({id,name});return id}),skill=[1.18,1,.94,.86];
+  const day=864e5,now=Date.now();
+  for(let k=0;k<17;k++){
+    const teamGame=k%3===2,sides=teamGame?(k%2?[[ids[0],ids[2]],[ids[1],ids[3]]]:[[ids[0],ids[3]],[ids[1],ids[2]]]):(k%4?[ids[0],ids[1],ids[2]]:[ids[0],ids[1],ids[2],ids[3]]).map(p=>[p]);
+    const g={id:'demogra'+k,at:now-(16-k)*9*day-ri(0,4)*36e5,upd:now-(16-k)*day,ended:null,how:null,mode:teamGame?'team':'solo',sides,dealer:0,rules:structuredClone(DEF),hands:[]};
+    for(let n=0;n<40&&!g.ended&&!(k===16&&n===4);n++){
+      const x=newHand(sides.length,false),before=totals(g),q=sides.map(s=>rnd()*s.reduce((a,p)=>a+skill[ids.indexOf(p)],0)/s.length);x.id=`h${k}x${n}`;x.out=rnd()<.93?q.indexOf(Math.max(...q)):-1;
+      const need=teamGame?1:2;let threes=ri(1,4);
+      x.s.forEach((e,i)=>{
+        const c=x.out===i?need+(rnd()<.35):q[i]>.62?ri(1,2):q[i]>.3?ri(0,1):0;for(let j=0;j<c;j++)rnd()<.3?e.natural++:e.mixed++;
+        const open=c||q[i]>.18;if(open)e.cards=Math.max(e.natural*70+e.mixed*110+ri(2,16)*5,minFor(before[i],DEF)+ri(0,6)*5);
+        const t=Math.min(threes,ri(0,2));e.red3=t;threes-=t;if(x.out!==i)e.left=ri(3,open?18:30)*5;
+      });
+      g.hands.push(x);settle(g);
+    }
+    g.upd=now-(16-k)*day;if(g.ended)g.ended=g.at+5e6;else o.current=g.id;o.games.push(g);
+  }
+  return o;
+}
+
+load();draw(false);
+if('serviceWorker' in navigator&&isSecureContext&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
