@@ -804,7 +804,7 @@ function handView(s){
 /* Karty ze zdjęcia: rozpoznaje je foto/licznik.js w osobnym wątku, w telefonie. */
 const FK=['A','2','3r','3b','4','5','6','7','8','9','10','J','Q','K','JOKER'],FN={'3r':'3 czerwona','3b':'3 czarna',JOKER:'Joker'};
 const fg=c=>c===14?0:c<2?1:c===2?-1:c>=8?2:3,ft=c=>c===14?'JOK':FK[c][0]==='3'?'3':FK[c];
-const fsum=p=>{const k=[0,0,0,0];let red=0;for(const m of p.m)fg(m.c)<0?red++:k[fg(m.c)]++;return{k,red,pts:k.reduce((a,n,j)=>a+n*CARDS[j][1],0)}};
+const fsum=p=>{const k=[0,0,0,0];let red=0;for(const m of p.m)fg(m.c)<0?red++:k[fg(m.c)]++;/* Ręczna korekta liczby: a[0..3] to grupy, a[4] czerwone trójki. */const a=p.adj;if(a){k.forEach((n,j)=>k[j]=Math.max(0,n+a[j]));red=Math.max(0,red+a[4])}return{k,red,n:k.reduce((x,y)=>x+y,red),pts:p.sum??k.reduce((a,n,j)=>a+n*CARDS[j][1],0)}};
 let fw,fid=0;const fwq=new Map;
 function photoStop(p){p.dead=true;p.im=null;if(p.url)URL.revokeObjectURL(p.url)}
 /* Zdjęcie po obrocie (r razy 90° w prawo) i przycięciu do obrysu, zmniejszone do max pikseli. */
@@ -841,7 +841,7 @@ function photoAsk(p,c,co,done,fail){
   w.onerror=er;w.onmessage=({data:d})=>fwq.get(d.id)?.(d);w.postMessage({id,co,px,W:c.width,H:c.height},[px]);
 }
 async function photoCount(p){
-  p.state='work';p.what='';p.m=[];p.sel=null;p.big=false;
+  p.state='work';p.what='';p.adj=p.sum=null;p.m=[];p.sel=null;p.big=false;
   const c=photoCut(p,p.box,2000);p.W=c.width;p.H=c.height;await photoUrl(p,c);if(p.dead)return;photoRedraw(p);$('.sh-body').scrollTop=0;
   photoAsk(p,c,'licz',d=>{p.ver=d.wersja;p.m=d.karty.map(m=>({...m,tx:Math.min(p.W*.97,Math.max(p.W*.03,m.x+Math.sign(m.kx-m.x||1)*(m.w/2+p.W*.032)))}));p.state='ok';photoRedraw(p)},t=>{p.state='err';p.err=t;photoRedraw(p)});
 }
@@ -866,13 +866,13 @@ function photoView(p){
   if(p.state==='err')return h`<div class="grp"><p class="warn">${p.err}</p></div><div class="btns"><button class="btn" data-a="photo" data-f="${p.f}">Wybierz inne zdjęcie</button></div>`;
   const pic=p.W?h`<div class="foto ${p.big?'duze':''}" id="p-box"><div data-a="pTap"><img src="${p.url}" alt="Zdjęcie kart">${p.m.map((m,i)=>h`<button class="${m.c===14?'j':m.c===2?'r':''} ${m.s<.6||m.spor?'q':''}" data-a="pMark" data-i="${i}" aria-pressed="${p.sel===i}" aria-label="${FN[FK[m.c]]||FK[m.c]}${m.s<.6||m.spor?', niepewna':''}" style="left:${(m.tx??m.x)/p.W*100}%;top:${m.y/p.H*100}%">${ft(m.c)}</button>`)}</div></div>`:'';
   if(p.state!=='ok')return h`<div class="grp">${pic}<p class="foot" id="p-st" role="status">${photoMsg(p)}</p></div>`;
-  const s=fsum(p),un=p.m.filter(m=>m.s<.6||m.spor).length,old=SH.counts[SH.i+p.f]?.some(n=>n);
+  const s=fsum(p),ile=(j,n,l)=>h`<span class="step"><button data-a="pAdj" data-j="${j}" data-d="-1" aria-label="${l}: mniej">${I('minus')}</button><b class="num" id="p-k${j}" aria-live="polite">${n}</b><button data-a="pAdj" data-j="${j}" data-d="1" aria-label="${l}: więcej">${I('plus')}</button></span>`,un=p.m.filter(m=>m.s<.6||m.spor).length,old=SH.counts[SH.i+p.f]?.some(n=>n);
   return h`<div class="grp">${pic}<div class="btns" style="margin-top:.5rem"><button class="btn soft" data-a="pBig">${p.big?'Pomniejsz':'Powiększ'}</button></div>
     ${p.sel!=null?h`<h2>${p.m[p.sel]?'Jaka to karta?':'Dodaj kartę'}</h2><div class="wybor">${FK.map((n,c)=>h`<button data-a="pSet" data-v="${c}" aria-pressed="${p.m[p.sel]?.c===c}" aria-label="${FN[n]||n}">${c===14?'Joker':c===2?h`<span class="red">3 ♥♦</span>`:c===3?'3 ♠♣':n}</button>`)}</div>${p.m[p.sel]?h`<div class="btns"><button class="btn soft red" data-a="pDel">Usuń ten znacznik</button></div>`:''}`
-    :h`<p class="foot">${p.m.length?`Sprawdź znaczniki${un?`, zwłaszcza niepewne (pomarańczowe: ${un})`:''}. Stuknij znacznik, żeby poprawić, albo puste miejsce, żeby dodać kartę.`:'Nie widzę tu kart. Zrób zdjęcie z góry, tak żeby było widać róg każdej karty, albo stukaj w karty i dodaj je ręcznie.'}</p>`}</div>
+    :h`<p class="foot">${p.m.length?`Sprawdź znaczniki${un?`, zwłaszcza niepewne (pomarańczowe: ${un})`:''}. Stuknij znacznik, żeby poprawić, albo puste miejsce, żeby dodać kartę. Samą liczbę zmienisz też niżej, przyciskami − i +, a sumę wpiszesz ręcznie.`:'Nie widzę tu kart. Zrób zdjęcie z góry, tak żeby było widać róg każdej karty, albo stukaj w karty i dodaj je ręcznie.'}</p>`}</div>
     <p class="warn">Wersja próbna: często się myli, więc porównaj każdą kartę ze zdjęciem.</p>
-    <div class="grp"><ul class="card">${CARDS.map(([n,v],j)=>h`<li><div class="row"><span class="g">${n} <span class="sub">po ${v}</span></span><b class="num">${s.k[j]}</b></div></li>`)}${s.red?h`<li><div class="row"><span class="g">Czerwone trójki <span class="sub">${p.f==='cards'?'wpiszę osobno':SH.g.rules.red3hand?'wpiszę jako trójki w ręce':'nie liczą się'}</span></span><b class="num">${s.red}</b></div></li>`:''}<li><div class="row"><b class="g">Razem, kart ${p.m.length}</b><b class="num" id="p-sum">${N(s.pts)}</b></div></li></ul></div>
-    <div class="btns"><button class="btn" data-a="photoOk">Wpisz ${N(s.pts)}</button>${old?h`<button class="btn soft" data-a="photoOk" data-add="1">Dodaj do już wpisanych</button>`:''}<button class="btn soft" data-a="pCrop">Zmień ramkę lub obrót</button><button class="btn soft" data-a="photo" data-f="${p.f}">Zrób nowe zdjęcie</button></div><p class="foot" id="p-ver">${p.ver?.numer?`Rozpoznawanie kart: wersja ${p.ver.numer} z ${p.ver.data.split('-').reverse().join('.')}${p.ver.trafnosc?`, trafność ${p.ver.trafnosc}% na zdjęciach testowych`:''}.`:'Rozpoznawanie kart: poprzednia wersja, nowsza pobierze się z internetem.'}</p>`;
+    <div class="grp"><ul class="card">${CARDS.map(([n,v],j)=>h`<li><div class="row"><span class="g">${n} <span class="sub">po ${v}</span></span>${ile(j,s.k[j],n)}</div></li>`)}${h`<li><div class="row"><span class="g">Czerwone trójki <span class="sub">${p.f==='cards'?'wpiszę osobno':SH.g.rules.red3hand?'wpiszę jako trójki w ręce':'nie liczą się'}</span></span>${ile(4,s.red,'Czerwone trójki')}</div></li>`}<li><div class="row"><b class="g">Razem, kart ${s.n}</b><input class="in n" id="p-sum" inputmode="numeric" autocomplete="off" aria-label="Razem punktów" value="${s.pts}"></div></li></ul></div>
+    <div class="btns"><button class="btn" data-a="photoOk" id="p-ok">Wpisz ${N(s.pts)}</button>${old?h`<button class="btn soft" data-a="photoOk" data-add="1">Dodaj do już wpisanych</button>`:''}<button class="btn soft" data-a="pCrop">Zmień ramkę lub obrót</button><button class="btn soft" data-a="photo" data-f="${p.f}">Zrób nowe zdjęcie</button></div><p class="foot" id="p-ver">${p.ver?.numer?`Rozpoznawanie kart: wersja ${p.ver.numer} z ${p.ver.data.split('-').reverse().join('.')}${p.ver.trafnosc?`, trafność ${p.ver.trafnosc}% na zdjęciach testowych`:''}.`:'Rozpoznawanie kart: poprzednia wersja, nowsza pobierze się z internetem.'}</p>`;
 }
 /* Sumy odświeżają się podczas pisania, bez przerysowania pól. */
 function liveHand(){
@@ -976,6 +976,10 @@ const A={
     x.onchange=()=>{const file=x.files[0];x.remove();if(!file||!SH?.counts)return;if(SH.photo)photoStop(SH.photo);const p=SH.photo={f,state:'work',m:[],sel:null};drawSheet();$('.sh-body').scrollTop=0;photoRun(p,file)};x.click();
   },
   photoNo(){photoStop(SH.photo);SH.photo=null;drawSheet();liveHand()},
+  pAdj(b){
+    const p=SH.photo,j=+b.dataset.j,d=+b.dataset.d,s=fsum(p),n=j<4?s.k[j]:s.red;if(n+d<0)return;
+    p.adj??=[0,0,0,0,0];p.adj[j]+=d;p.sum=null;pDraw();$(`[data-a=pAdj][data-j="${j}"][data-d="${b.dataset.d}"]`)?.focus({preventScroll:true});
+  },
   pCount(){photoCount(SH.photo)},
   pTurn(){
     const p=SH.photo,b=p.box;p.moved=true;p.auto=false;p.rot=(p.rot+1)%4;if(b)p.box={x:1-b.y-b.h,y:b.x,w:b.h,h:b.w};photoTurned(p);
@@ -988,13 +992,14 @@ const A={
     let best=null,bd=20*k;p.m.forEach((m,i)=>{const d=Math.min(Math.hypot(m.x-x,m.y-y),Math.hypot((m.tx??m.x)-x,m.y-y));if(d<bd){bd=d;best=i}});
     p.sel=best??-1;p.at=best===null?{x,y}:null;pDraw();
   },
-  pSet(b){const p=SH.photo,c=+b.dataset.v;if(p.m[p.sel])Object.assign(p.m[p.sel],{c,s:1,spor:false});else p.m.push({c,s:1,...p.at});p.sel=null;pDraw()},
-  pDel(){const p=SH.photo;p.m.splice(p.sel,1);p.sel=null;pDraw()},
+  pSet(b){const p=SH.photo;p.sum=null;const c=+b.dataset.v;if(p.m[p.sel])Object.assign(p.m[p.sel],{c,s:1,spor:false});else p.m.push({c,s:1,...p.at});p.sel=null;pDraw()},
+  pDel(){const p=SH.photo;p.sum=null;p.m.splice(p.sel,1);p.sel=null;pDraw()},
   photoOk(b){
     const s=SH,p=s.photo,r=fsum(p),e=S.draft.hand.s[s.i],key=s.i+p.f,old=b.dataset.add?s.counts[key]:null,k=r.k.map((n,j)=>Math.min(108,n+(old?.[j]||0))),mx=2*s.g.rules.decks;
-    s.counts[key]=k;e[p.f]=k.reduce((a,n,j)=>a+n*CARDS[j][1],0);
+    if(p.sum!=null){/* Suma wpisana ręcznie nie musi zgadzać się z liczbą kart, więc zostaje sam wynik. */const was=b.dataset.add?e[p.f]||0:0;delete s.counts[key];e[p.f]=Math.min(9999,was+p.sum)}
+    else{s.counts[key]=k;e[p.f]=k.reduce((a,n,j)=>a+n*CARDS[j][1],0)}
     const t=p.f==='cards'?'red3':s.g.rules.red3hand?'red3hand':'';if(t&&r.red)e[t]=Math.min(mx,r.red+(old?e[t]:0));
-    photoStop(p);s.photo=null;s.calc=p.f;save();drawSheet();liveHand();$('#f-'+p.f).scrollIntoView({block:'center'});
+    photoStop(p);s.photo=null;s.calc=p.sum!=null?null:p.f;save();drawSheet();liveHand();$('#f-'+p.f).scrollIntoView({block:'center'});
   },
   calc(b){SH.calc=SH.calc===b.dataset.f?null:b.dataset.f;drawSheet();liveHand()},
   step(b){const f=b.dataset.f;setField(f,(parseInt($('#f-'+f).value,10)||0)+ +b.dataset.d)},
@@ -1080,6 +1085,7 @@ document.addEventListener('input',e=>{
   if(x.closest('dialog')&&d.f){const c=x.value.replace(/\D/g,'').slice(0,5);if(c!==x.value)x.value=c;setField(d.f,parseInt(c,10)||0,true)}
   else if(d.pts!==undefined){const neg=/^\s*[-−]/.test(x.value),c=x.value.replace(/\D/g,'').slice(0,5);x.value=(neg?'−':'')+c;S.draft.hand.s[+d.pts].pts=(neg?-1:1)*(parseInt(c,10)||0);save();liveHand()}
   else if(d.r){const v=parseInt(x.value=x.value.replace(/\D/g,'').slice(0,6),10)||0;if(d.r.startsWith('min.'))SH.R.min[+d.r[4]]=v;else SH.R[d.r]=v}
+  else if(x.id==='p-sum'){const p=SH.photo;p.sum=Math.min(9999,parseInt(x.value=x.value.replace(/\D/g,'').slice(0,4),10)||0);$('#p-ok').textContent='Wpisz '+N(p.sum)}
   else if(x.id==='ng-target'){SH.target=parseInt(x.value=x.value.replace(/\D/g,'').slice(0,6),10)||5000;$$('[data-a=ngTarget]',dlg).forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===SH.target))}
 });
 document.addEventListener('focusin',e=>{if(e.target.matches('.step input,.in.n'))requestAnimationFrame(()=>e.target.select?.())});
