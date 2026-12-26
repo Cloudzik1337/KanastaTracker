@@ -40,7 +40,7 @@ export function polacz(o) {
     const ax = a.x - a.kx, ay = a.y - a.ky, bx = b.x - b.kx, by = b.y - b.ky, ra = Math.hypot(ax, ay), rb = Math.hypot(bx, by), r = (ra + rb) / 2;
     if (!r || Math.max(ra, rb) > 1.7 * Math.min(ra, rb)) return;
     const d = Math.hypot(a.kx - b.kx, a.ky - b.ky) / r;
-    if (d > (a.c === b.c ? .5 : .22) || (ax * bx + ay * by) / (ra * rb) > .8) return;
+    if (d > (a.c === b.c ? .6 : .3) || (ax * bx + ay * by) / (ra * rb) > .8) return;
     pary.push([d, i, j]);
   }));
   const gr = o.map((_, i) => [i]), nr = o.map((_, i) => i);
@@ -52,6 +52,11 @@ export function polacz(o) {
     if (gr[g].some(p => gr[h].some(q => Math.cos(kat(p) - kat(q)) > .8))) continue;
     for (const k of gr[h]) nr[k] = g;
     gr[g].push(...gr[h]); gr[h] = [];
+  }
+  // Karta ma już cztery rogi, a obok został jej własny: któryś z czterech należy do karty pod spodem, więc tego nie liczymy drugi raz.
+  for (const [d, i, j] of pary) {
+    const g = gr[nr[i]], h = gr[nr[j]];
+    if (g !== h && d < .5 && o[i].c === o[j].c && (g.length === 4 && h.length === 1 || h.length === 4 && g.length === 1)) (g.length === 1 ? g : h).length = 0;
   }
   for (const g of gr) if (g.length) {
     const r = g.map(i => o[i]).sort((p, q) => q.s - p.s), a = r[0];
