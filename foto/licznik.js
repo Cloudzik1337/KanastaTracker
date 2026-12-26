@@ -55,9 +55,25 @@ export function polacz(o) {
   }
   for (const g of gr) if (g.length) {
     const r = g.map(i => o[i]).sort((p, q) => q.s - p.s), a = r[0];
+    // Pojedynczy, bardzo niepewny róg to zwykle tło albo tył karty.
+    if (r.length < 2 && a.s < .45) continue;
     kary.push({ c: a.c, s: a.s, x: a.x, y: a.y, w: a.w, h: a.h, kx: a.kx, ky: a.ky, rogi: r.map(q => [q.x, q.y]), spor: r.some(q => q.c !== a.c) });
   }
   return kary;
+}
+
+// O ile ćwiartek w prawo obrócić zdjęcie. Z zasłoniętych kart wystają górne rogi, więc rogi razem wskazują górę.
+export function obrot(o) {
+  let vx = 0, vy = 0, poz = 0, n = 0;
+  for (const a of o) {
+    const x = a.x - a.kx, y = a.y - a.ky, r = Math.hypot(x, y);
+    if (a.s < .5 || !r) continue;
+    vx += x / r; vy += y / r; poz += Math.abs(x) > Math.abs(y) ? 1 : -1; n++;
+  }
+  if (n < 2) return 0;
+  const pewne = Math.hypot(vx, vy) > .25 * n, bok = pewne ? Math.abs(vx) > Math.abs(vy) : poz > 0;
+  if (bok) return vx > 0 ? 3 : 1;
+  return pewne && vy > 0 ? 2 : 0;
 }
 
 // Kafle: całe zdjęcie naraz, a gdy karty są małe, także zbliżenia.
@@ -133,7 +149,9 @@ if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScop
     return async x => { const w = await s.run({ [s.inputNames[0]]: new ort.Tensor('float32', x, [1, 3, Z, Z]) }), t = w[s.outputNames[0]]; return { data: t.data, n: t.dims[2] }; };
   };
   const ROZMIAR = 2e7;
-  self.onmessage = async ({ data: { id, px, W, H } }) => {
+  let kolejka = Promise.resolve();
+  self.onmessage = ({ data }) => { kolejka = kolejka.then(() => zrob(data)); };
+  const zrob = async ({ id, co, px, W, H }) => {
     const mow = (co, ile) => postMessage({ id, co, ile });
     try {
       // Numer modelu sprawdzamy przy każdym zdjęciu: gdy na stronie jest nowszy, pobiera się sam.
@@ -144,6 +162,10 @@ if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScop
         try { await nowa; sesja = nowa; mam = stary ? '' : plik; opis = stary || !w ? null : w; } catch (e) { if (!stara) throw e; }
       }
       const siec = await sesja;
+      if (co === 'obrot') {
+        const t = kafle(W, H, 1)[0], { data, n } = await siec(wytnij(new Uint8ClampedArray(px), W, H, t, new Float32Array(3 * Z * Z)));
+        return postMessage({ id, co: 'gotowe', obrot: obrot(bezPowtorek(odczytaj(data, n, t.sk, 0, 0))) });
+      }
       postMessage({ id, co: 'gotowe', wersja: opis, karty: await policz(new Uint8ClampedArray(px), W, H, siec, p => mow('szukam', p)) });
     } catch (e) { sesja = mam = null; postMessage({ id, co: 'blad', tekst: String(e?.message || e) }); }
   };

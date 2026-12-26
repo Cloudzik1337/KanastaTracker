@@ -196,6 +196,7 @@ textarea.in{display:block;background:var(--card);min-height:7.5rem;resize:vertic
 .sum b{font:700 1.41rem/1 var(--round)}
 .sum span{font-weight:400;font-size:.882rem;color:var(--ink-2)}
 .ico:has(.mod){position:relative}.mod{position:absolute;left:0;right:0;bottom:1px;text-align:center;font:700 .62rem/1 system-ui;pointer-events:none}
+.kadr{position:relative;width:fit-content;max-width:100%;margin:0 auto;overflow:hidden;border-radius:.6rem;background:#111;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:crosshair}.kadr img{display:block;max-width:100%;max-height:52dvh;pointer-events:none}.kadr svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.kadr polyline{fill:none;stroke:#ffd60a;stroke-width:3px;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}.ram{position:absolute;border:3px solid #ffd60a;border-radius:.3rem;box-shadow:0 0 0 200vmax rgba(0,0,0,.55);pointer-events:none}
 .foto{position:relative;overflow:auto;max-height:52dvh;border-radius:1rem;background:#111;-webkit-overflow-scrolling:touch}.foto>div{position:relative;width:100%}.foto.duze>div{width:240%}.foto img{display:block;width:100%}
 .foto button{position:absolute;transform:translate(-50%,-50%);min-width:0;min-height:0;padding:0 .22rem;border:1.5px solid #fff;border-radius:.4rem;background:#0b6b3a;color:#fff;font:700 .7rem/1.25 system-ui;box-shadow:0 1px 3px rgba(0,0,0,.5)}
 .foto button.r{background:#c0202f}.foto button.j{background:#6b2fa0}.foto button.q{border-style:dashed;background:#a85a00}.foto button[aria-pressed=true]{outline:3px solid #ffd60a;z-index:2}
@@ -804,29 +805,64 @@ function handView(s){
 const FK=['A','2','3r','3b','4','5','6','7','8','9','10','J','Q','K','JOKER'],FN={'3r':'3 czerwona','3b':'3 czarna',JOKER:'Joker'};
 const fg=c=>c===14?0:c<2?1:c===2?-1:c>=8?2:3,ft=c=>c===14?'JOK':FK[c][0]==='3'?'3':FK[c];
 const fsum=p=>{const k=[0,0,0,0];let red=0;for(const m of p.m)fg(m.c)<0?red++:k[fg(m.c)]++;return{k,red,pts:k.reduce((a,n,j)=>a+n*CARDS[j][1],0)}};
-let fw,fid=0;
-function photoStop(p){p.dead=true;if(p.url)URL.revokeObjectURL(p.url)}
+let fw,fid=0;const fwq=new Map;
+function photoStop(p){p.dead=true;p.im=null;if(p.url)URL.revokeObjectURL(p.url)}
+/* Zdjęcie po obrocie (r razy 90° w prawo) i przycięciu do obrysu, zmniejszone do max pikseli. */
+function photoCut(p,box,max){
+  const w0=p.im.naturalWidth,h0=p.im.naturalHeight,rw=p.rot%2?h0:w0,rh=p.rot%2?w0:h0,b=box||{x:0,y:0,w:1,h:1},cw=b.w*rw,ch=b.h*rh,q=Math.min(1,max/Math.max(cw,ch)),c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round(cw*q));c.height=Math.max(1,Math.round(ch*q));
+  const x=c.getContext('2d',{willReadFrequently:true});x.scale(q,q);x.translate(-b.x*rw,-b.y*rh);
+  if(p.rot===1)x.translate(rw,0);else if(p.rot===2)x.translate(rw,rh);else if(p.rot===3)x.translate(0,rh);
+  x.rotate(p.rot*Math.PI/2);x.drawImage(p.im,0,0);return c;
+}
+const photoUrl=(p,c)=>new Promise(ok=>{const k=p.nr=(p.nr||0)+1;c.toBlob(b=>{if(p.nr!==k)return ok();if(p.url)URL.revokeObjectURL(p.url);p.url=b&&!p.dead?URL.createObjectURL(b):'';ok()},'image/jpeg',.9)});
+const photoRedraw=p=>{if(SH?.photo===p)drawSheet()};
+/* Najpierw obrys i obrót, dopiero potem liczenie. Program sam obraca zdjęcie, o ile nikt go jeszcze nie ruszył. */
 async function photoRun(p,file){
-  const redraw=()=>{if(SH?.photo===p)drawSheet()},fail=t=>{p.state='err';p.err=t;redraw()};
+  const u=URL.createObjectURL(file);
   try{
-    p.url=URL.createObjectURL(file);const im=new Image;im.src=p.url;await im.decode();
-    const q=Math.min(1,2000/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');p.W=c.width=Math.round(im.naturalWidth*q);p.H=c.height=Math.round(im.naturalHeight*q);
-    const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,p.W,p.H);const px=x.getImageData(0,0,p.W,p.H).data.buffer;c.width=c.height=0;if(p.dead)return;redraw();
-    if(!fw)fw=new Worker('foto/licznik.js',{type:'module'});
-    const id=++fid,w=fw;
-    w.onerror=()=>{fw=null;if(!p.dead)fail(location.protocol==='file:'?'Liczenie ze zdjęcia działa tylko ze strony w internecie, nie z pliku.':'Nie udało się uruchomić rozpoznawania kart. Za pierwszym razem potrzebny jest internet.')};
-    w.onmessage=({data:d})=>{
-      if(d.id!==id||p.dead)return;
-      if(d.co==='gotowe'){p.ver=d.wersja;p.m=d.karty.map(m=>({...m,tx:Math.min(p.W*.97,Math.max(p.W*.03,m.x+Math.sign(m.kx-m.x||1)*(m.w/2+p.W*.032)))}));p.state='ok';redraw()}
-      else if(d.co==='blad')fail(navigator.onLine===false||/siec|fetch|load/i.test(d.tekst)?'Nie udało się pobrać rozpoznawania kart. Za pierwszym razem potrzebny jest internet.':'Nie udało się odczytać tego zdjęcia.');
-      else{p.what=d.co;p.pct=Math.round(d.ile*100);const e=$('#p-st');if(e)e.textContent=photoMsg(p)}
-    };
-    w.postMessage({id,px,W:p.W,H:p.H},[px]);
-  }catch{if(!p.dead)fail('Nie udało się otworzyć tego zdjęcia.')}
+    p.im=new Image;p.im.src=u;await p.im.decode();if(p.dead)return;p.rot=0;p.box=null;
+    const c=photoCut(p,null,1200);await photoUrl(p,c);if(p.dead)return;p.state='crop';photoRedraw(p);
+    photoAsk(p,c,'obrot',d=>{if(p.state!=='crop'||p.moved||!d.obrot)return;p.rot=d.obrot;p.auto=true;photoTurned(p)},()=>{});
+  }catch{if(!p.dead){p.state='err';p.err='Nie udało się otworzyć tego zdjęcia.';photoRedraw(p)}}
+  finally{URL.revokeObjectURL(u)}
+}
+async function photoTurned(p){await photoUrl(p,photoCut(p,null,1200));if(!p.dead&&p.state==='crop')photoRedraw(p)}
+function photoAsk(p,c,co,done,fail){
+  if(!fw)fw=new Worker('foto/licznik.js',{type:'module'});
+  const id=++fid,w=fw,px=c.getContext('2d').getImageData(0,0,c.width,c.height).data.buffer;
+  const er=()=>{if(fw===w)fw=null;fwq.clear();if(!p.dead)fail(location.protocol==='file:'?'Liczenie ze zdjęcia działa tylko ze strony w internecie, nie z pliku.':'Nie udało się uruchomić rozpoznawania kart. Za pierwszym razem potrzebny jest internet.')};
+  fwq.set(id,d=>{
+    if(d.co==='gotowe'||d.co==='blad')fwq.delete(id);if(p.dead)return;
+    if(d.co==='gotowe')done(d);
+    else if(d.co==='blad')fail(navigator.onLine===false||/siec|fetch|load/i.test(d.tekst)?'Nie udało się pobrać rozpoznawania kart. Za pierwszym razem potrzebny jest internet.':'Nie udało się odczytać tego zdjęcia.');
+    else if(p.state==='work'){p.what=d.co;p.pct=Math.round(d.ile*100);const e=$('#p-st');if(e)e.textContent=photoMsg(p)}
+  });
+  w.onerror=er;w.onmessage=({data:d})=>fwq.get(d.id)?.(d);w.postMessage({id,co,px,W:c.width,H:c.height},[px]);
+}
+async function photoCount(p){
+  p.state='work';p.what='';p.m=[];p.sel=null;p.big=false;
+  const c=photoCut(p,p.box,2000);p.W=c.width;p.H=c.height;await photoUrl(p,c);if(p.dead)return;photoRedraw(p);$('.sh-body').scrollTop=0;
+  photoAsk(p,c,'licz',d=>{p.ver=d.wersja;p.m=d.karty.map(m=>({...m,tx:Math.min(p.W*.97,Math.max(p.W*.03,m.x+Math.sign(m.kx-m.x||1)*(m.w/2+p.W*.032)))}));p.state='ok';photoRedraw(p)},t=>{p.state='err';p.err=t;photoRedraw(p)});
+}
+/* Obrys palcem: program dopasowuje do niego prostokąt. Samo stuknięcie kasuje obrys. */
+{
+  let o=null;
+  const at=e=>{const r=o.el.getBoundingClientRect(),z=v=>Math.min(1,Math.max(0,v));return[z((e.clientX-r.left)/r.width),z((e.clientY-r.top)/r.height)]};
+  dlg.addEventListener('pointerdown',e=>{const el=e.target.closest('.kadr');if(!el||o||SH?.photo?.state!=='crop')return;e.preventDefault();o={el,id:e.pointerId,t:[]};o.t.push(at(e));try{el.setPointerCapture(e.pointerId)}catch{}SH.photo.moved=true;el.querySelector('.ram')?.remove()});
+  dlg.addEventListener('pointermove',e=>{if(!o||e.pointerId!==o.id)return;o.t.push(at(e));o.el.querySelector('polyline')?.setAttribute('points',o.t.map(([x,y])=>`${(x*100).toFixed(1)},${(y*100).toFixed(1)}`).join(' '))});
+  const kon=e=>{
+    if(!o||e.pointerId!==o.id)return;const X=o.t.map(a=>a[0]),Y=o.t.map(a=>a[1]),x=Math.max(0,Math.min(...X)-.01),y=Math.max(0,Math.min(...Y)-.01),w=Math.min(1,Math.max(...X)+.01)-x,h=Math.min(1,Math.max(...Y)+.01)-y,p=SH?.photo;o=null;
+    if(p?.state==='crop'){p.box=w>.08&&h>.08?{x,y,w,h}:null;photoRedraw(p)}
+  };
+  dlg.addEventListener('pointerup',kon);dlg.addEventListener('pointercancel',kon);
 }
 const photoMsg=p=>p.what==='pobieram'?`Pobieram najnowsze rozpoznawanie kart: ${p.pct}%`:p.what?`Szukam kart: ${p.pct}%`:'Otwieram zdjęcie…';
 function photoView(p){
   if(p.state==='pick')return h`<div class="grp"><p class="foot">Zrób zdjęcie z góry, tak żeby było widać róg każdej karty.</p><p class="foot modt">${modelTxt()}</p></div><div class="btns"><button class="btn" data-a="photo" data-f="${p.f}" data-how="cam">Zrób zdjęcie</button><button class="btn soft" data-a="photo" data-f="${p.f}" data-how="gal">Wybierz z galerii</button></div>`;
+  if(p.state==='crop')return h`<div class="grp"><div class="kadr"><img src="${p.url}" alt="Zdjęcie do przycięcia" draggable="false"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points=""/></svg>${p.box?h`<i class="ram" style="left:${p.box.x*100}%;top:${p.box.y*100}%;width:${p.box.w*100}%;height:${p.box.h*100}%"></i>`:''}</div>
+    <p class="foot" role="status">${p.box?'Policzę tylko karty w ramce. Narysuj jeszcze raz, żeby ją zmienić, albo stuknij zdjęcie, żeby ją usunąć.':'Obrysuj palcem swoje karty, a dopasuję ramkę. Bez obrysu policzę całe zdjęcie.'}${p.auto?' Zdjęcie obróciłem sam.':''}</p></div>
+    <div class="btns"><button class="btn" data-a="pCount">${p.box?'Policz karty w ramce':'Policz całe zdjęcie'}</button><button class="btn soft" data-a="pTurn">Obróć zdjęcie</button></div>`;
   if(p.state==='err')return h`<div class="grp"><p class="warn">${p.err}</p></div><div class="btns"><button class="btn" data-a="photo" data-f="${p.f}">Wybierz inne zdjęcie</button></div>`;
   const pic=p.W?h`<div class="foto ${p.big?'duze':''}" id="p-box"><div data-a="pTap"><img src="${p.url}" alt="Zdjęcie kart">${p.m.map((m,i)=>h`<button class="${m.c===14?'j':m.c===2?'r':''} ${m.s<.6||m.spor?'q':''}" data-a="pMark" data-i="${i}" aria-pressed="${p.sel===i}" aria-label="${FN[FK[m.c]]||FK[m.c]}${m.s<.6||m.spor?', niepewna':''}" style="left:${(m.tx??m.x)/p.W*100}%;top:${m.y/p.H*100}%">${ft(m.c)}</button>`)}</div></div>`:'';
   if(p.state!=='ok')return h`<div class="grp">${pic}<p class="foot" id="p-st" role="status">${photoMsg(p)}</p></div>`;
@@ -836,7 +872,7 @@ function photoView(p){
     :h`<p class="foot">${p.m.length?`Sprawdź znaczniki${un?`, zwłaszcza niepewne (pomarańczowe: ${un})`:''}. Stuknij znacznik, żeby poprawić, albo puste miejsce, żeby dodać kartę.`:'Nie widzę tu kart. Zrób zdjęcie z góry, tak żeby było widać róg każdej karty, albo stukaj w karty i dodaj je ręcznie.'}</p>`}</div>
     <p class="warn">Wersja próbna: często się myli, więc porównaj każdą kartę ze zdjęciem.</p>
     <div class="grp"><ul class="card">${CARDS.map(([n,v],j)=>h`<li><div class="row"><span class="g">${n} <span class="sub">po ${v}</span></span><b class="num">${s.k[j]}</b></div></li>`)}${s.red?h`<li><div class="row"><span class="g">Czerwone trójki <span class="sub">${p.f==='cards'?'wpiszę osobno':SH.g.rules.red3hand?'wpiszę jako trójki w ręce':'nie liczą się'}</span></span><b class="num">${s.red}</b></div></li>`:''}<li><div class="row"><b class="g">Razem, kart ${p.m.length}</b><b class="num" id="p-sum">${N(s.pts)}</b></div></li></ul></div>
-    <div class="btns"><button class="btn" data-a="photoOk">Wpisz ${N(s.pts)}</button>${old?h`<button class="btn soft" data-a="photoOk" data-add="1">Dodaj do już wpisanych</button>`:''}<button class="btn soft" data-a="photo" data-f="${p.f}">Zrób nowe zdjęcie</button></div><p class="foot" id="p-ver">${p.ver?.numer?`Rozpoznawanie kart: wersja ${p.ver.numer} z ${p.ver.data.split('-').reverse().join('.')}${p.ver.trafnosc?`, trafność ${p.ver.trafnosc}% na zdjęciach testowych`:''}.`:'Rozpoznawanie kart: poprzednia wersja, nowsza pobierze się z internetem.'}</p>`;
+    <div class="btns"><button class="btn" data-a="photoOk">Wpisz ${N(s.pts)}</button>${old?h`<button class="btn soft" data-a="photoOk" data-add="1">Dodaj do już wpisanych</button>`:''}<button class="btn soft" data-a="pCrop">Zmień ramkę lub obrót</button><button class="btn soft" data-a="photo" data-f="${p.f}">Zrób nowe zdjęcie</button></div><p class="foot" id="p-ver">${p.ver?.numer?`Rozpoznawanie kart: wersja ${p.ver.numer} z ${p.ver.data.split('-').reverse().join('.')}${p.ver.trafnosc?`, trafność ${p.ver.trafnosc}% na zdjęciach testowych`:''}.`:'Rozpoznawanie kart: poprzednia wersja, nowsza pobierze się z internetem.'}</p>`;
 }
 /* Sumy odświeżają się podczas pisania, bez przerysowania pól. */
 function liveHand(){
@@ -940,6 +976,11 @@ const A={
     x.onchange=()=>{const file=x.files[0];x.remove();if(!file||!SH?.counts)return;if(SH.photo)photoStop(SH.photo);const p=SH.photo={f,state:'work',m:[],sel:null};drawSheet();$('.sh-body').scrollTop=0;photoRun(p,file)};x.click();
   },
   photoNo(){photoStop(SH.photo);SH.photo=null;drawSheet();liveHand()},
+  pCount(){photoCount(SH.photo)},
+  pTurn(){
+    const p=SH.photo,b=p.box;p.moved=true;p.auto=false;p.rot=(p.rot+1)%4;if(b)p.box={x:1-b.y-b.h,y:b.x,w:b.h,h:b.w};photoTurned(p);
+  },
+  async pCrop(){const p=SH.photo;p.moved=true;p.auto=false;p.sel=null;p.m=[];p.state='crop';await photoTurned(p);$('.sh-body').scrollTop=0},
   pBig(){SH.photo.big=!SH.photo.big;pDraw()},
   pMark(b){const p=SH.photo;p.sel=p.sel===+b.dataset.i?null:+b.dataset.i;p.at=null;pDraw()},
   pTap(b,e){
