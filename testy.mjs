@@ -23,6 +23,13 @@ test('próg pierwszego wyłożenia',()=>{
   for(const[t,m]of[[-5,15],[0,50],[1495,50],[1500,90],[2995,90],[3000,120],[9000,120]])assert.equal(L.minFor(t,R),m);
   assert.equal(L.minFor(7000,{...R,min:[15,50,90,120,150]}),150);
 });
+test('można zamknąć i wygrać bez czystej kanasty',()=>{
+  const tylko=(mixed,out=0)=>hand([{mixed,cards:60*mixed+60},{cards:120}],out);
+  assert.equal(L.check(tylko(1),game([],[['a','b'],['c','d']],{mode:'team'}),['A','B'],[0,0]).join('|'),'','w parach starcza jedna mieszana');
+  assert.equal(L.check(tylko(2),game([]),['A','B'],[0,0]).join('|'),'','solo starczą dwie mieszane');
+  const g=L.settle(game([quick(4500,3000),tylko(2)]));
+  assert.equal(g.how,'target');assert.equal(L.standing(g).winner,0);
+});
 test('koniec partii',()=>{
   const g=L.settle(game([quick(4900,4000),quick(200,1300)]));
   assert.equal(g.how,'target');assert.equal(L.standing(g).winner,1,'wygrywa najwyższy wynik');

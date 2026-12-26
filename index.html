@@ -270,7 +270,7 @@ function check(h,g,names,before){
     else if(isOpen(e)&&!(h.out===i&&h.outHand)&&e.cards<minFor(before[i],R))w.push(`${n(i)}: pierwsze wyłożenie wymaga ${minFor(before[i],R)} punktów, a w kartach jest ${e.cards}.`);
     if(h.out===i){
       const need=g.mode==='team'?R.needTeam:R.needSolo;
-      if(c<need)w.push(`${n(i)}: do zamknięcia ${need===1?'potrzebna jest 1 kanasta':'potrzebne są '+need+' kanasty'}.`);
+      if(c<need)w.push(`${n(i)}: do zamknięcia ${need===1?'potrzebna jest 1 kanasta':'potrzebne są '+need+' kanasty'}, ${need===1?'czysta lub mieszana':'czyste lub mieszane'}.`);
       if(g.sides[i].length===1&&e.left)w.push(`${n(i)}: po zamknięciu w ręce nie zostają karty.`);
     }
   });
@@ -609,7 +609,7 @@ function cheat(R){
     <p class="foot">${R.red3neg?'Gdy strona nic nie wyłożyła, jej czerwone trójki odejmują punkty. ':''}Karty wyłożone dodają punkty, a te zostawione w ręce odejmują.</p>
     <h2 class="t">Wartość kart</h2><ul class="card">${CARDS.map(([n,v])=>r(n,v))}</ul>
     <h2 class="t">Pierwsze wyłożenie</h2><ul class="card">${r('Wynik poniżej zera',R.min[0])}${r('Od 0',R.min[1])}${r('Od 1500',R.min[2])}${r('Od 3000',R.min[3])}${R.min[4]?r('Od 7000',R.min[4]):''}</ul>
-    <p class="foot">Do zamknięcia: ${pl(R.needSolo,'kanasta','kanasty','kanast')} solo, ${pl(R.needTeam,'kanasta','kanasty','kanast')} w parach. Partia kończy się po rozdaniu, w którym ktoś ma co najmniej ${N(R.target)}. Wygrywa najwyższy wynik.</p>`;
+    <p class="foot">Do zamknięcia: ${pl(R.needSolo,'kanasta','kanasty','kanast')} solo, ${pl(R.needTeam,'kanasta','kanasty','kanast')} w parach. Mogą być same mieszane, czysta nie jest potrzebna. Partia kończy się po rozdaniu, w którym ktoś ma co najmniej ${N(R.target)}. Wygrywa najwyższy wynik.</p>`;
 }
 
 /* ---------- Wykresy ---------- */
@@ -748,7 +748,7 @@ function setField(f,v,typed){
 }
 
 /* Zasady */
-const FIELDS=[['Kanasty',[['natural','Czysta'],['mixed','Mieszana'],['wild','Z samych dzikich kart','0 wyłącza']]],['Zamknięcie',[['out','Zwykłe'],['outHand','Cała ręka w jednym ruchu'],['needSolo','Ile kanast trzeba solo'],['needTeam','Ile kanast trzeba w parach']]],
+const FIELDS=[['Kanasty',[['natural','Czysta'],['mixed','Mieszana'],['wild','Z samych dzikich kart','0 wyłącza']]],['Zamknięcie',[['out','Zwykłe'],['outHand','Cała ręka w jednym ruchu'],['needSolo','Ile kanast trzeba solo','czystych lub mieszanych'],['needTeam','Ile kanast trzeba w parach','czystych lub mieszanych']]],
   ['Czerwone trójki',[['red3','Jedna'],['red3all','Komplet'],['red3hand','Kara za zostawioną w ręce','0 wyłącza']]],['Pierwsze wyłożenie',[['min.0','Wynik poniżej zera'],['min.1','Od 0'],['min.2','Od 1500'],['min.3','Od 3000'],['min.4','Od 7000','0 wyłącza']]],['Partia',[['target','Gramy do'],['decks','Liczba talii']]]];
 function openRules(g){
   sheet({title:g?'Zasady tej partii':'Zasady domowe',done:['Zapisz','saveRules'],g,R:structuredClone(g?g.rules:S.rules),

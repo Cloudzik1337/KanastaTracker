@@ -29,7 +29,7 @@ W pamięci przeglądarki (`localStorage`, klucz `kanasta.v1`). Zwykłe ciasteczk
 
 ## Zasady
 
-Domyślnie klasyczna kanasta: czysta 500, mieszana 300, zamknięcie 100 (całą ręką 200), czerwona trójka 100, komplet 800, gra do 5000, pierwsze wyłożenie 15 / 50 / 90 / 120. Wszystko zmienisz w **Więcej → Zmień zasady domowe**. Przy bardzo nietypowych zasadach wybierz przy wpisie „Tylko wynik”.
+Domyślnie klasyczna kanasta: czysta 500, mieszana 300, zamknięcie 100 (całą ręką 200), czerwona trójka 100, komplet 800, gra do 5000, pierwsze wyłożenie 15 / 50 / 90 / 120. Zamknąć i wygrać można bez czystej kanasty, wystarczą mieszane. Wszystko zmienisz w **Więcej → Zmień zasady domowe**. Przy bardzo nietypowych zasadach wybierz przy wpisie „Tylko wynik”.
 
 ## Zmiany w kodzie
 
