@@ -56,5 +56,5 @@ async function model(r) {
     await c.put(r.url, new Response(b, { headers: { 'content-type': 'application/octet-stream' } }));
     await Promise.all(stare.map(k => c.delete(k)));
     return new Response(b);
-  } catch { return stare.length ? c.match(stare[0]) : Response.error(); }
+  } catch { return stare.length ? new Response(await (await c.match(stare[0])).blob(), { headers: { 'x-stary': '1' } }) : Response.error(); }
 }

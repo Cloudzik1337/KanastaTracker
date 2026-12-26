@@ -112,10 +112,12 @@ export async function policz(px, W, H, siec, postep = () => {}) {
 }
 
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {
-  let sesja, mam;
+  let sesja, mam, opis, stary;
   const pobierz = async (adres, dalej) => {
     const r = await fetch(new URL(adres, import.meta.url));
     if (!r.ok) throw new Error('siec');
+    // Bez internetu telefon może podać poprzedni model: wtedy nie podpisujemy go nowym numerem.
+    if (adres.startsWith('karty')) stary = r.headers.has('x-stary');
     if (!r.body) { const b = await r.arrayBuffer(); dalej(b.byteLength); return b; }
     const k = [], cz = r.body.getReader(); let n = 0;
     for (;;) { const { done, value } = await cz.read(); if (done) break; k.push(value); n += value.length; dalej(value.length); }
@@ -135,14 +137,14 @@ if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScop
     const mow = (co, ile) => postMessage({ id, co, ile });
     try {
       // Numer modelu sprawdzamy przy każdym zdjęciu: gdy na stronie jest nowszy, pobiera się sam.
-      const plik = await fetch(new URL('wersja.json', import.meta.url)).then(r => r.ok ? r.json() : null).then(w => w?.model, () => null) || mam;
-      if (!plik) throw new Error('siec');
-      if (!sesja || plik !== mam) {
+      const w = await fetch(new URL('wersja.json', import.meta.url)).then(r => r.ok ? r.json() : null).catch(() => null), plik = w?.model || mam;
+      if (!plik && !sesja) throw new Error('siec');
+      if (!sesja || plik && plik !== mam) {
         const stara = sesja, nowa = start(plik, p => mow('pobieram', Math.min(1, p)));
-        try { await nowa; sesja = nowa; mam = plik; } catch (e) { if (!stara) throw e; }
+        try { await nowa; sesja = nowa; mam = stary ? '' : plik; opis = stary || !w ? null : w; } catch (e) { if (!stara) throw e; }
       }
       const siec = await sesja;
-      postMessage({ id, co: 'gotowe', karty: await policz(new Uint8ClampedArray(px), W, H, siec, p => mow('szukam', p)) });
+      postMessage({ id, co: 'gotowe', wersja: opis, karty: await policz(new Uint8ClampedArray(px), W, H, siec, p => mow('szukam', p)) });
     } catch (e) { sesja = mam = null; postMessage({ id, co: 'blad', tekst: String(e?.message || e) }); }
   };
 }

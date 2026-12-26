@@ -811,7 +811,7 @@ async function photoRun(p,file){
     w.onerror=()=>{fw=null;if(!p.dead)fail(location.protocol==='file:'?'Liczenie ze zdjęcia działa tylko ze strony w internecie, nie z pliku.':'Nie udało się uruchomić rozpoznawania kart. Za pierwszym razem potrzebny jest internet.')};
     w.onmessage=({data:d})=>{
       if(d.id!==id||p.dead)return;
-      if(d.co==='gotowe'){p.m=d.karty.map(m=>({...m,tx:Math.min(p.W*.97,Math.max(p.W*.03,m.x+Math.sign(m.kx-m.x||1)*(m.w/2+p.W*.032)))}));p.state='ok';redraw()}
+      if(d.co==='gotowe'){p.ver=d.wersja;p.m=d.karty.map(m=>({...m,tx:Math.min(p.W*.97,Math.max(p.W*.03,m.x+Math.sign(m.kx-m.x||1)*(m.w/2+p.W*.032)))}));p.state='ok';redraw()}
       else if(d.co==='blad')fail(navigator.onLine===false||/siec|fetch|load/i.test(d.tekst)?'Nie udało się pobrać rozpoznawania kart. Za pierwszym razem potrzebny jest internet.':'Nie udało się odczytać tego zdjęcia.');
       else{p.what=d.co;p.pct=Math.round(d.ile*100);const e=$('#p-st');if(e)e.textContent=photoMsg(p)}
     };
@@ -830,7 +830,7 @@ function photoView(p){
     :h`<p class="foot">${p.m.length?`Sprawdź znaczniki${un?`, zwłaszcza niepewne (pomarańczowe: ${un})`:''}. Stuknij znacznik, żeby poprawić, albo puste miejsce, żeby dodać kartę.`:'Nie widzę tu kart. Zrób zdjęcie z góry, tak żeby było widać róg każdej karty, albo stukaj w karty i dodaj je ręcznie.'}</p>`}</div>
     <p class="warn">Wersja próbna: często się myli, więc porównaj każdą kartę ze zdjęciem.</p>
     <div class="grp"><ul class="card">${CARDS.map(([n,v],j)=>h`<li><div class="row"><span class="g">${n} <span class="sub">po ${v}</span></span><b class="num">${s.k[j]}</b></div></li>`)}${s.red?h`<li><div class="row"><span class="g">Czerwone trójki <span class="sub">${p.f==='cards'?'wpiszę osobno':SH.g.rules.red3hand?'wpiszę jako trójki w ręce':'nie liczą się'}</span></span><b class="num">${s.red}</b></div></li>`:''}<li><div class="row"><b class="g">Razem, kart ${p.m.length}</b><b class="num" id="p-sum">${N(s.pts)}</b></div></li></ul></div>
-    <div class="btns"><button class="btn" data-a="photoOk">Wpisz ${N(s.pts)}</button>${old?h`<button class="btn soft" data-a="photoOk" data-add="1">Dodaj do już wpisanych</button>`:''}<button class="btn soft" data-a="photo" data-f="${p.f}">Zrób nowe zdjęcie</button></div>`;
+    <div class="btns"><button class="btn" data-a="photoOk">Wpisz ${N(s.pts)}</button>${old?h`<button class="btn soft" data-a="photoOk" data-add="1">Dodaj do już wpisanych</button>`:''}<button class="btn soft" data-a="photo" data-f="${p.f}">Zrób nowe zdjęcie</button></div><p class="foot" id="p-ver">${p.ver?.numer?`Rozpoznawanie kart: wersja ${p.ver.numer} z ${p.ver.data.split('-').reverse().join('.')}${p.ver.trafnosc?`, trafność ${p.ver.trafnosc}% na zdjęciach testowych`:''}.`:'Rozpoznawanie kart: poprzednia wersja, nowsza pobierze się z internetem.'}</p>`;
 }
 /* Sumy odświeżają się podczas pisania, bez przerysowania pól. */
 function liveHand(){
