@@ -121,6 +121,13 @@ section>h2,.grp>h2,.t{font-size:1rem;line-height:1.25;font-weight:700;padding:0 
 #tabs a{display:grid;justify-items:center;gap:.1rem;padding:.25rem 0;border-radius:1.6rem;color:var(--ink-2);text-decoration:none;font-size:.7rem;font-weight:600;line-height:1.2}
 #tabs svg.i{width:1.45rem;height:1.45rem}
 #tabs a[aria-current]{color:var(--tint);background:var(--fill)}
+/* Główny przycisk partii: zawsze w tym samym miejscu, nad paskiem kart. */
+.dok{position:fixed;z-index:4;left:50%;transform:translateX(-50%);bottom:calc(max(.75rem,calc(var(--bottom) - .5rem)) + 4.05rem);width:min(100% - 2rem,25rem);display:grid;gap:.5rem}
+.dok .btn{min-height:3.1rem;border-radius:1.6rem;box-shadow:0 6px 22px rgba(0,0,0,.24)}.dok .btn.soft{background:var(--card)}
+/* Treść pod przyciskiem i paskiem kart znika w tle, żeby się z nimi nie zlewała. */
+.dok::before{content:"";position:absolute;z-index:-1;inset:-1.6rem -50vw -9rem;background:linear-gradient(transparent,var(--bg) 3.4rem);pointer-events:none}
+body:has(.dok){padding-bottom:calc(9.2rem + var(--bottom))}body:has(.dok) #toast{bottom:calc(8.5rem + var(--bottom))}
+.chips.pas{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -1rem .5rem;padding:0 1rem}.pas::-webkit-scrollbar{display:none}.pas .chip{flex:none;white-space:nowrap}
 @media(prefers-reduced-transparency:reduce){#tabs{background:var(--card);backdrop-filter:none;-webkit-backdrop-filter:none}}
 
 /* Tabele */
@@ -163,7 +170,7 @@ td .cl{color:var(--ink-2);width:1em;height:1em;stroke-width:2.6}
 .pick option{color:#17181c;background:#fff}
 
 /* Arkusz */
-dialog{border:0;padding:0;color:var(--ink);background:var(--bg);position:fixed;inset:auto 0 0;margin:0 auto;width:100%;max-width:38rem;max-height:calc(100dvh - var(--top) - 1.25rem);border-radius:1.9rem 1.9rem 0 0;overflow:hidden;box-shadow:0 -4px 40px rgba(0,0,0,.25)}
+dialog{border:0;padding:0;color:var(--ink);background:var(--bg);position:fixed;inset:auto 0 var(--kb,0px);margin:0 auto;width:100%;max-width:38rem;max-height:calc(var(--vh,100dvh) - var(--top) - 1.25rem);border-radius:1.9rem 1.9rem 0 0;overflow:hidden;box-shadow:0 -4px 40px rgba(0,0,0,.25)}
 dialog[open]{display:flex;flex-direction:column;animation:up .32s cubic-bezier(.2,.85,.25,1)}
 dialog::backdrop{background:rgba(0,0,0,.42);animation:fade .25s}
 @media(min-width:48rem){dialog{inset:0;margin:auto;height:fit-content;border-radius:1.9rem;max-height:88dvh}}
@@ -172,6 +179,20 @@ dialog::backdrop{background:rgba(0,0,0,.42);animation:fade .25s}
 .sh-top h2{font-size:1rem;font-weight:600;text-align:center}
 .sh-top button{min-height:44px;padding:0 .75rem;color:var(--tint);justify-self:start}.sh-top button:last-child{justify-self:end;font-weight:600}
 .sh-body{overflow-y:auto;overscroll-behavior:contain;padding:.35rem 1rem calc(1.25rem + var(--bottom));flex:1}
+/* Stały dół arkusza: suma i główny przycisk zawsze pod kciukiem. */
+.sh-head{padding:.15rem 1rem .45rem}.sh-head .cl{width:1em;height:1em;stroke-width:2.6}
+.sh-foot{padding:.5rem 1rem calc(.65rem + var(--bottom));box-shadow:0 -.5px 0 var(--hair);background:var(--bg)}
+.sh-foot .btns{margin-top:.4rem}.sh-foot .btns:first-child{margin-top:0}.sh-foot .btn{min-height:max(48px,2.9rem)}
+.sh-foot .sum{padding:0 .25rem;min-height:2.2rem}.sh-foot .sum:has(.in){padding-right:0;min-height:44px}.sh-foot h2{font-size:1rem;padding-bottom:.4rem}
+.sh-foot .warn{margin:0 0 .4rem;max-height:6.2rem;overflow-y:auto}
+dialog.kb{max-height:calc(var(--vh) - var(--top) - .3rem)}.kb .sh-foot{padding-bottom:.5rem}.kb .how,.kb #h-warn{display:none}@media(max-height:26rem){.sh-foot .how,.sh-foot #h-warn{display:none}}
+.sh-body:has(+.sh-foot){padding-bottom:.9rem}
+.obok{grid-template-columns:auto minmax(0,1fr)}.obok .btn.soft{padding-inline:1.4rem}
+.jak{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;padding:.15rem .4rem .5rem 1rem}.jak .btn{font-size:.941rem;padding-inline:.4rem;gap:.4rem;white-space:nowrap}
+/* Niski ekran: zdjęcie i liczenie w tym samym wierszu co pole, żeby cały formularz mieścił się bez przewijania. */
+@media(max-height:600px){.kr{display:none}.kar{display:flex;align-items:center}.kar .row{order:2;padding-left:.25rem}.kar .jak{display:flex;gap:.25rem;padding:.1rem 0 .1rem .4rem}.kar .btn{width:44px;padding:0;flex-direction:column;gap:0;min-height:44px}.kar .nap{display:none}.kar .mod{font-size:.62rem;line-height:1}.kar+.kar::before{content:none}}
+.trzy{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem;margin-top:.5rem}.trzy .btn{padding-inline:.3rem;font-size:.882rem;line-height:1.15}
+.ends{justify-items:center;gap:0;margin-top:.5rem}
 .grp{margin-top:.8rem}.grp:first-child{margin-top:.1rem}.gap{margin-top:.5rem}
 .seg{display:flex;background:var(--fill);border-radius:1.4rem;padding:.2rem;gap:.1rem}
 .seg button{flex:1 1 0;min-height:36px;border-radius:1.25rem;padding:.25rem .5rem;font-size:.882rem;font-weight:500;line-height:1.2;overflow:hidden;text-overflow:ellipsis}
@@ -195,16 +216,14 @@ textarea.in{display:block;background:var(--card);min-height:7.5rem;resize:vertic
 .sum{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.4rem 1rem;min-height:44px;font-weight:600}
 .sum b{font:700 1.41rem/1 var(--round)}
 .sum span{font-weight:400;font-size:.882rem;color:var(--ink-2)}
-.ico:has(.mod){position:relative}.mod{position:absolute;left:0;right:0;bottom:1px;text-align:center;font:700 .62rem/1 system-ui;pointer-events:none}
+.mod{font-size:.765rem;font-weight:500;color:var(--ink-2)}
 .kadr{position:relative;width:fit-content;max-width:100%;margin:0 auto;overflow:hidden;border-radius:.6rem;background:#111;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:crosshair}.kadr img{display:block;max-width:100%;max-height:52dvh;pointer-events:none}.kadr svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.kadr polyline{fill:none;stroke:#ffd60a;stroke-width:3px;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}.ram{position:absolute;border:3px solid #ffd60a;border-radius:.3rem;box-shadow:0 0 0 200vmax rgba(0,0,0,.55);pointer-events:none}
-.foto{position:relative;overflow:auto;max-height:52dvh;border-radius:1rem;background:#111;-webkit-overflow-scrolling:touch}.foto>div{position:relative;width:100%}.foto.duze>div{width:240%}.foto img{display:block;width:100%}
+.foto{position:relative;overflow:auto;max-height:46dvh;border-radius:1rem;background:#111;-webkit-overflow-scrolling:touch}.foto>div{position:relative;width:100%}.foto.duze>div{width:240%}.foto img{display:block;width:100%}
 .foto button{position:absolute;transform:translate(-50%,-50%);min-width:0;min-height:0;padding:0 .22rem;border:1.5px solid #fff;border-radius:.4rem;background:#0b6b3a;color:#fff;font:700 .7rem/1.25 system-ui;box-shadow:0 1px 3px rgba(0,0,0,.5)}
 .foto button.r{background:#c0202f}.foto button.j{background:#6b2fa0}.foto button.q{border-style:dashed;background:#a85a00}.foto button[aria-pressed=true]{outline:3px solid #ffd60a;z-index:2}
 .wybor{display:grid;grid-template-columns:repeat(5,1fr);gap:.35rem}.wybor button{min-height:2.75rem;border-radius:.7rem;background:var(--card);font-weight:650}.wybor button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.calc{padding:.1rem 0 .6rem;background:color-mix(in srgb,var(--fill) 45%,transparent)}
-.calc .row{padding-block:.05rem}.sh-body .card>li>.row:has(.step),.sh-body .card>li>.row:has(.in.n){padding-block:.1rem;padding-right:.4rem}
+.sh-body .card>li>.row:has(.step),.sh-body .card>li>.row:has(.in.n){padding-block:.1rem;padding-right:.4rem}
 .ico{width:44px;height:44px;display:grid;place-items:center;color:var(--tint);flex:none;border-radius:50%}
-.ico[aria-expanded=true]{background:var(--fill)}
 .mini{width:1.25rem;height:1.75rem;flex:none}
 .sw{appearance:none;-webkit-appearance:none;width:3.2rem;height:1.95rem;border-radius:1rem;background:var(--fill);position:relative;flex:none;margin:0;transition:background .2s;cursor:pointer}
 .sw::after{content:"";position:absolute;inset:.15rem auto .15rem .15rem;width:1.65rem;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);transition:transform .2s}
@@ -570,6 +589,7 @@ function draw(keep=true){
   $('#tabs').innerHTML=val(TABS.map(([k,n,i])=>h`<a href="#${k}" ${tab===k?new Html('aria-current="page"'):''}>${I(i)}${n}</a>`));
   $('#demo').innerHTML=real?val(h`<div class="demo"><span>Dane przykładowe, bez zapisu</span><button data-a="demoOff">Zamknij</button></div>`):'';
   if(graph)mountChart(graph);
+  const on=$('.pas [aria-pressed=true]');if(on)on.parentElement.scrollLeft=on.offsetLeft-on.parentElement.offsetLeft-(on.parentElement.clientWidth-on.offsetWidth)/2;
   scrollTo(0,keep?y:0);
 }
 
@@ -598,14 +618,15 @@ function viewGame(g,page){
   const extra=h`${over&&!page&&st.winner!==null?fan(true):''}
     <ol class="board">${order.map(i=>h`<li><div class="nm">${n&&st.top.includes(i)&&(st.winner!==null||over)?I('crown'):''} ${names[i]}${!over&&h`<small>otwarcie ${minFor(st.t[i],R)}</small>`}</div><b class="num">${N(st.t[i])}</b><div class="track"><i style="width:${Math.max(0,Math.min(100,st.t[i]/scaleMax*100))}%"></i>${marks.map(m=>h`<s style="left:${m/scaleMax*100}%"></s>`)}</div></li>`)}</ol>
     <div class="scale" aria-hidden="true">${[...marks.filter(m=>m/scaleMax>.1&&m/scaleMax<.86),R.target].map(m=>h`<span style="left:${m/scaleMax*100}%">${N(m)}</span>`)}</div>
-    ${over?(page?'':h`<div class="btns two"><button class="btn" data-a="again" data-id="${g.id}">Rewanż</button><button class="btn soft" data-a="newGame">Nowa partia</button></div>`)
-      :h`<div class="btns"><button class="btn" data-a="hand" data-id="${g.id}">${I('plus')} ${S.draft?.game===g.id&&!S.draft.edit?'Dokończ wpis':'Dodaj rozdanie'}</button></div>`}`;
-  const acts=h`<button data-a="gameMenu" data-id="${g.id}" aria-label="Opcje partii">${I('dots')}</button>`;
+`;
+  const dock=over?(page?'':h`<div class="dok two"><button class="btn soft" data-a="newGame">Nowa partia</button><button class="btn" data-a="again" data-id="${g.id}">Rewanż</button></div>`)
+    :h`<div class="dok"><button class="btn" data-a="hand" data-id="${g.id}">${I('plus')} ${S.draft?.game===g.id&&!S.draft.edit?'Dokończ wpis':'Dodaj rozdanie'}</button></div>`;
+  const acts=h`<button data-a="cheatOpen" data-id="${g.id}" aria-label="Ściąga z punktacji">${I('book')}</button><button data-a="gameMenu" data-id="${g.id}" aria-label="Opcje partii">${I('dots')}</button>`;
   return h`${band(title,lead,extra,acts,page)}<div class="w">${notices()}
     ${tie&&h`<p class="warn">Remis na szczycie. Zagrajcie jeszcze jedno rozdanie albo zakończcie partię remisem w opcjach.</p>`}
     ${n>1?h`<section><h2>Przebieg</h2><div class="card chart">${chartOf(g,names)}</div></section>`:''}
     ${g.final?h`<p class="foot" style="padding-top:1rem">Ta partia ma zapisany sam wynik, więc nie liczy się do średnich i rekordów rozdań.</p>`:n?h`<section><h2>Rozdania</h2><div class="card scroll ${names.length>4?'wide':''}">${handTable(g,names)}</div><p class="foot">Dotknij rozdania, żeby je poprawić. Pod punktami jest suma po rozdaniu.</p></section>`
-      :h`<section><h2>Punktacja tej partii</h2>${cheat(R)}</section>`}</div>`;
+      :h`<section><h2>Punktacja tej partii</h2>${cheat(R)}</section>`}</div>${dock}`;
 }
 function handTable(g,names){
   const run=g.hands.map((_,k)=>totals(g,k+1));
@@ -648,7 +669,7 @@ function viewStats(){
   const hi=Math.max(...rows.map(r=>r.v),F.by==='win'||F.by==='out'?1:.001),lo=Math.min(0,...rows.map(r=>r.v)),x=v=>(v-lo)/(hi-lo)*100;
   const r=T.rec,line=(n,k,f)=>r[k]&&h`<li><a class="row" href="#partia-${r[k].g.id}"><span class="g">${n}<span class="sub" style="display:block">${team(r[k].who)}, ${DG(r[k].g)}</span></span><b class="val num">${f(r[k].v)}</b>${I('right','ch')}</a></li>`;
   return h`${band(title,T.full?`${games_(total)}, ${hands_(T.hands)}, śr. ${N1(T.hands/T.full)} na partię`:games_(total))}<div class="w">${filters()}
-    <section><div class="head"><h2>Ranking</h2><select class="pick" data-f="by" aria-label="Porównaj według">${Object.entries(METRIC).map(([k,m])=>h`<option value="${k}" ${F.by===k?'selected':''}>${m[0]}</option>`)}</select></div>
+    <section><h2>Ranking</h2><div class="chips pas">${Object.entries(METRIC).map(([k,m])=>h`<button class="chip" data-a="by" data-v="${k}" aria-pressed="${F.by===k}">${m[0]}</button>`)}</div>
       ${rows.length?h`<ul class="card">${rows.map(({o,v})=>h`<li><a class="row" href="#gracz-${o.id}"><span class="rank"><span>${P(o.id)} <span class="sub">${sub(o)}</span></span><b>${fmt(v)}</b><span class="rail"><i class="${v<0?'neg':''}" style="left:${Math.min(x(v),x(0))}%;width:${Math.abs(x(v)-x(0))}%"></i>${lo<0?h`<s style="left:${x(0)}%"></s>`:''}</span></span>${I('right','ch')}</a></li>`)}</ul>`:h`<p class="warn">Do tego zestawienia potrzebne są rozdania wpisane dokładnie, a nie sam wynik.</p>`}</section>
     <section><h2>Wszystkie liczby</h2><div class="card scroll"><table class="stats"><thead><tr>${['Gracz','Partie','Wygrane','Śr. partia','Śr. rozdanie','Najlepsze','Najgorsze','Czyste','Mieszane','Zamknięcia'].map(t=>h`<th scope="col">${t}</th>`)}</tr></thead><tbody>${[...ps].sort((a,b)=>b.wins/b.games-a.wins/a.games).map(o=>h`<tr><td>${P(o.id)}</td><td>${o.games}</td><td>${o.wins}</td><td>${N(o.total/o.games)}</td>${[o.hands&&N(o.pts/o.hands),o.hands&&N(o.best),o.hands&&N(o.worst),o.det&&String(o.natural),o.det&&String(o.mixed),o.det&&String(o.outs)].map(x=>h`<td>${x||'–'}</td>`)}</tr>`)}</tbody></table></div></section>
     ${T.duos.length?h`<section><h2>Pary</h2><ul class="card">${T.duos.sort((a,b)=>b.wins/b.games-a.wins/a.games||b.games-a.games).map(o=>h`<li><div class="row"><span class="g">${team(o.side)}<span class="sub" style="display:block">średnio ${N(o.total/o.games)} na partię</span></span><span class="val"><b class="num">${pct(o.wins/o.games)}</b><span class="sub" style="display:block">${o.wins} z ${o.games}</span></span></div></li>`)}</ul></section>`:''}
@@ -734,29 +755,39 @@ function shut(){if(dlg.open)dlg.close()}
 function drawSheet(){
   const y=$('.sh-body')?.scrollTop||0,t=$('#toast'),v=SH.view();
   if(dlg.contains(t))document.body.append(t);
-  dlg.innerHTML=h`<div class="sh-top"><button data-a="${SH.cancel||'close'}">${SH.done?'Anuluj':'Zamknij'}</button><h2 id="sh-t">${typeof SH.title==='function'?SH.title():SH.title}</h2>${SH.done?h`<button data-a="${SH.done[1]}">${SH.done[0]}</button>`:h`<span></span>`}</div><div class="sh-body">${v}</div>`.h;
+  const top=SH.head?.(),foot=SH.foot?.();
+  dlg.innerHTML=h`<div class="sh-top"><button data-a="${SH.cancel||'close'}">${SH.left||(SH.done?'Anuluj':'Zamknij')}</button><h2 id="sh-t">${typeof SH.title==='function'?SH.title():SH.title}</h2>${SH.done?h`<button data-a="${SH.done[1]}">${SH.done[0]}</button>`:h`<span></span>`}</div>${top&&h`<div class="sh-head">${top}</div>`}<div class="sh-body">${v}</div>${foot&&h`<div class="sh-foot">${foot}</div>`}`.h;
   $('.sh-body').scrollTop=y;
 }
 dlg.addEventListener('close',()=>{const s=SH;SH=null;document.body.append($('#toast'));dlg.replaceChildren();s?.closed?.();draw()});
-dlg.addEventListener('click',e=>{if(e.target===dlg)SH?.photo?A.photoNo():shut()});
-dlg.addEventListener('cancel',e=>{if(SH?.photo){e.preventDefault();A.photoNo()}});
+/* Cofnięcie zamyka najpierw podekran (zdjęcie, liczenie kart), a dopiero potem cały arkusz. */
+const stepBack=()=>SH?.photo?(A.photoNo(),true):SH?.calc?(A.calcNo(),true):false;
+dlg.addEventListener('click',e=>{if(e.target===dlg&&!stepBack())shut()});
+dlg.addEventListener('cancel',e=>{if(stepBack())e.preventDefault()});
+/* Klawiatura iPhone'a zasłania dół strony, więc arkusz staje na niej, a nie pod nią. */
+if(window.visualViewport){
+  const vv=visualViewport,fit=()=>{
+    const on=vv.scale<1.05&&innerHeight-vv.height>80;dlg.classList.toggle('kb',on);
+    dlg.style.setProperty('--kb',on?Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop))+'px':'0px');dlg.style.setProperty('--vh',on?Math.round(vv.height)+'px':'100dvh');
+  };
+  vv.addEventListener('resize',()=>{fit();if(dlg.open&&dlg.contains(document.activeElement))document.activeElement.scrollIntoView({block:'nearest'})});vv.addEventListener('scroll',fit);
+}
 const seg=(items,attr)=>h`<div class="seg">${items.map(([v,n,on])=>h`<button ${new Html(attr)} data-v="${v}" aria-pressed="${on}">${n}</button>`)}</div>`;
 const step=(f,v,label)=>h`<span class="step"><button data-a="step" data-f="${f}" data-d="-1" aria-label="${label}: mniej">${I('minus')}</button><input id="f-${f}" data-f="${f}" inputmode="numeric" autocomplete="off" value="${v}" aria-label="${label}"><button data-a="step" data-f="${f}" data-d="1" aria-label="${label}: więcej">${I('plus')}</button></span>`;
 
 /* Nowa partia */
 function newGame(from){
   const l=from||null;
-  sheet({title:'Nowa partia',done:['Zacznij','startGame'],mode:l?.mode||'solo',sel:l?l.sides.flat():[],team:l?Object.fromEntries(l.sides.flatMap((s,i)=>s.map(p=>[p,i]))):{},target:l?.rules.target||S.rules.target,first:'',
+  sheet({title:'Nowa partia',left:'Anuluj',foot(){const err=gameErr(this);return h`<div class="btns"><button class="btn" data-a="startGame" id="ng-go" ${err?'disabled':''}>${err||'Zacznij partię'}</button></div>`},mode:l?.mode||'solo',sel:l?l.sides.flat():[],team:l?Object.fromEntries(l.sides.flatMap((s,i)=>s.map(p=>[p,i]))):{},target:l?.rules.target||S.rules.target,first:'',
     view(){
       const last=new Map();for(const g of S.games)for(const p of g.sides.flat())last.set(p,Math.max(last.get(p)||0,g.at));
-      const ps=[...S.players].sort((a,b)=>(last.get(b.id)||0)-(last.get(a.id)||0)||a.name.localeCompare(b.name,'pl')),nT=this.sel.length>=6?3:2,err=gameErr(this);
+      const ps=[...S.players].sort((a,b)=>(last.get(b.id)||0)-(last.get(a.id)||0)||a.name.localeCompare(b.name,'pl')),nT=this.sel.length>=6?3:2;
       return h`<div class="grp">${seg([['solo','Każdy za siebie',this.mode==='solo'],['team','W parach',this.mode==='team']],'data-a="ngMode"')}</div>
       <div class="grp"><h2>Kto gra?</h2>${ps.length?h`<div class="chips">${ps.map(p=>{const k=this.sel.indexOf(p.id);return h`<button class="chip" data-a="ngPick" data-id="${p.id}" aria-pressed="${k>=0}">${k>=0?h`<span class="ord">${k+1}.</span>`:''}${p.name}</button>`})}</div>`:''}
         <form class="addrow" data-s="ngAdd"><input class="in" id="ng-name" placeholder="Imię nowej osoby" maxlength="30" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Imię nowej osoby"><button class="btn soft">Dodaj</button></form>
         ${this.sel.length>1&&this.mode==='solo'?h`<p class="foot">Numery to kolejność rozdawania. Zacznij od osoby, która rozdaje pierwsza.</p>`:''}</div>
       ${this.mode==='team'&&this.sel.length>2?h`<div class="grp"><h2>Drużyny</h2><ul class="card">${this.sel.map(p=>h`<li><div class="row"><span class="g">${P(p)}</span><span style="flex:none;width:${nT*3.6}rem">${seg([...Array(nT).keys()].map(i=>[p+':'+i,i+1,(this.team[p]??0)===i]),'data-a="ngTeam"')}</span></div></li>`)}</ul></div>`:''}
-      <div class="grp"><h2>Do ilu punktów?</h2><div class="chips fit">${[5000,7500,10000].map(t=>h`<button class="chip num" data-a="ngTarget" data-v="${t}" aria-pressed="${this.target===t}">${N(t)}</button>`)}<input class="in n" style="background:var(--card)" id="ng-target" inputmode="numeric" placeholder="Inny" value="${[5000,7500,10000].includes(this.target)?'':this.target}" aria-label="Inny cel"></div><p class="foot">Klasycznie gra się do 5000. W trzy osoby często do 7500.</p></div>
-      <div class="btns"><button class="btn" data-a="startGame" id="ng-go" ${err?'disabled':''}>${err||'Zacznij partię'}</button></div>`}});
+      <div class="grp"><h2>Do ilu punktów?</h2><div class="chips fit">${[5000,7500,10000].map(t=>h`<button class="chip num" data-a="ngTarget" data-v="${t}" aria-pressed="${this.target===t}">${N(t)}</button>`)}<input class="in n" style="background:var(--card)" id="ng-target" inputmode="numeric" placeholder="Inny" value="${[5000,7500,10000].includes(this.target)?'':this.target}" aria-label="Inny cel"></div><p class="foot">Klasycznie gra się do 5000. W trzy osoby często do 7500.</p></div>`}});
 }
 function gameErr(s){
   if(s.sel.length<2)return'Wybierz co najmniej dwie osoby';
@@ -776,8 +807,9 @@ const handEmpty=x=>x.out<0&&x.s.every(e=>Object.values(e).every(v=>!v));
 function openHand(g,edit){
   if(!(S.draft?.game===g.id&&S.draft.edit===(edit||null)))S.draft={game:g.id,edit:edit||null,hand:edit?structuredClone(g.hands.find(x=>x.id===edit)):newHand(g.sides.length,S.quick)};
   const k=edit?g.hands.findIndex(x=>x.id===edit):g.hands.length;
-  sheet({title(){return this.photo?'Karty ze zdjęcia':`Rozdanie ${k+1}`},get done(){return this.photo?(this.photo.state==='ok'?['Wpisz','photoOk']:null):['Zapisz','saveHand']},get cancel(){return this.photo?'photoNo':'dropHand'},g,k,before:totals(g,k),names:sidesOf(g),i:0,calc:null,counts:{},
-    view(){return this.photo?photoView(this.photo):handView(this)},
+  sheet({title(){const f=this.photo?.f||this.calc;return f?`${this.names[this.i]}: ${NAZ[f].toLowerCase()}`:`Rozdanie ${k+1}`},get done(){return this.photo||this.calc?null:['Zapisz','saveHand']},get cancel(){return this.photo?'photoNo':this.calc?'calcNo':'dropHand'},get left(){return this.calc&&!this.photo?'Wróć':'Anuluj'},
+    head(){return this.photo||this.calc||S.draft.hand.quick?'':handTabs(this)},foot(){return this.photo?photoFoot(this.photo):this.calc?calcFoot(this):handFoot(this)},g,k,before:totals(g,k),names:sidesOf(g),i:0,calc:null,counts:{},
+    view(){return this.photo?photoView(this.photo):this.calc?calcView(this):handView(this)},
     closed(){if(S.draft&&!S.draft.edit&&handEmpty(S.draft.hand)||S.draft?.edit)S.draft=null;save()}});
 }
 /* Numer modelu przy aparacie. Aparat sprawdza ten sam plik przed każdym zdjęciem, więc to ten model policzy karty. */
@@ -785,22 +817,28 @@ let MODEL=null;
 const modelTxt=()=>MODEL?.numer?`Model kart: wersja ${MODEL.numer} z ${MODEL.data.split('-').reverse().join('.')}${MODEL.trafnosc?`, trafność ${MODEL.trafnosc}% na zdjęciach testowych`:''}.`:'';
 const modelShow=()=>{for(const x of document.querySelectorAll('.mod'))x.textContent=MODEL?.numer?'v'+MODEL.numer:'';for(const x of document.querySelectorAll('.modt'))x.textContent=modelTxt()};
 const modelGet=()=>fetch('foto/wersja.json').then(r=>r.ok?r.json():null).then(w=>{if(w){MODEL=w;modelShow()}}).catch(()=>{});
-function handView(s){
-  const d=S.draft.hand,R=s.g.rules,e=d.s[s.i],many=s.names.length;
-  const top=h`<div class="grp">${seg([['0','Dokładnie',!d.quick],['1','Tylko wynik',d.quick]],'data-a="hMode"')}</div>`,warn=h`<div id="h-warn"></div>`;
-  const del=S.draft.edit?h`<div class="btns"><button class="btn soft red" data-a="delHand">Usuń rozdanie</button></div>`:'';
-  if(d.quick)return h`${top}<div class="grp"><ul class="card">${s.names.map((n,i)=>h`<li><div class="row"><label class="g" for="f-pts${i}">${n}<span class="sub" style="display:block">razem <span class="num" data-sum="${i}"></span></span></label><button class="ico" data-a="neg" data-i="${i}" aria-label="${n}: zmień znak"><b aria-hidden="true">+/−</b></button><input class="in n" id="f-pts${i}" data-pts="${i}" inputmode="numeric" autocomplete="off" placeholder="0" value="${d.s[i].pts?String(d.s[i].pts).replace('-','−'):''}"></div></li>`)}</ul><p class="foot">Wpisz gotowy wynik rozdania. Kanasty i zamknięcia nie trafią wtedy do statystyk.</p></div>${warn}<div class="btns"><button class="btn" data-a="saveHand">Zapisz rozdanie</button></div>${del}`;
-  const row=(f,ic,n,sub)=>h`<li><div class="row">${mini(ic)}<span class="g">${n} <span class="sub">${sub}</span></span>${step(f,e[f],n)}</div></li>`;
-  const pts=(f,n)=>h`<li><div class="row"><label class="g" for="f-${f}">${n}</label><button class="ico" data-a="photo" data-f="${f}" aria-label="${n}: policz ze zdjęcia">${I('camera')}<span class="mod" aria-hidden="true">${MODEL?.numer?'v'+MODEL.numer:''}</span></button><button class="ico" data-a="calc" data-f="${f}" aria-expanded="${s.calc===f}" aria-label="${n}: policz z kart">${I('calc')}</button><input class="in n" id="f-${f}" data-f="${f}" inputmode="numeric" autocomplete="off" placeholder="0" value="${e[f]||''}"></div>${s.calc===f?h`<div class="calc">${CARDS.map(([c,v],j)=>h`<div class="row"><span class="g" style="line-height:1.15">${c} <span class="sub">po ${v}</span></span>${step(`k${j}`,s.counts[s.i+f]?.[j]||0,c)}</div>`)}</div>`:''}</li>`;
-  return h`${top}
-    <div class="grp"><h2>Kto zamyka?</h2><div class="seg ${many>3?'many':''}">${[...s.names.keys(),-1].map(i=>h`<button data-a="hOut" data-v="${i}" aria-pressed="${d.out===i}">${i<0?'Nikt':s.names[i]}</button>`)}</div>
-      ${d.out>=0?h`<div class="card gap"><label class="row"><span class="g">Cała ręka naraz <span class="sub">${N(R.outHand)} zamiast ${N(R.out)}</span></span><input type="checkbox" class="sw" id="h-hand" data-a="hHand" ${d.outHand?'checked':''}></label></div>`:''}</div>
-    <div class="grp"><div class="seg ${many>3?'many':''}" role="tablist" aria-label="Strona">${s.names.map((n,i)=>h`<button role="tab" data-a="hSide" data-v="${i}" aria-selected="${s.i===i}">${n}<small class="num" data-tot="${i}"></small></button>`)}</div>
-      <ul class="card gap">${row('natural','natural','Czyste',N(R.natural))}${row('mixed','mixed','Mieszane',N(R.mixed))}${R.wild||e.wild?row('wild','wild','Dzikie',N(R.wild)):''}${row('red3','red3','Czerwone trójki',N(R.red3))}${R.red3hand||e.red3hand?row('red3hand','red3','Trójki w ręce',N(-R.red3hand)):''}</ul>
-      <ul class="card gap">${pts('cards','Karty wyłożone')}${pts('left','Karty w ręce')}</ul>
-      <div class="card gap"><div class="sum"><span id="h-how"></span><b data-tot="${s.i}"></b></div></div><p class="foot">Do wyłożonych wlicz karty z kanast, ale bez czerwonych trójek.</p></div>
-    ${warn}<div class="btns">${s.i<many-1?h`<button class="btn" data-a="hSide" data-v="${s.i+1}" data-top="1">Dalej: ${s.names[s.i+1]}</button>`:h`<button class="btn" data-a="saveHand">Zapisz rozdanie</button>`}</div>${del}`;
+const NAZ={cards:'Karty wyłożone',left:'Karty w ręce'};
+const handTabs=s=>{const d=S.draft.hand;return h`<div class="seg ${s.names.length>3?'many':''}" role="tablist" aria-label="Strona">${s.names.map((n,i)=>h`<button role="tab" data-a="hSide" data-v="${i}" aria-selected="${s.i===i}">${n}${d.out===i?h` ${I('flag','cl')}<span class="sr">zamyka</span>`:''}<small class="num" data-tot="${i}"></small></button>`)}</div>`};
+function handFoot(s){
+  const save=h`<button class="btn" data-a="saveHand">Zapisz rozdanie</button>`,warn=h`<div id="h-warn"></div>`;
+  if(S.draft.hand.quick)return h`${warn}<div class="btns">${save}</div>`;
+  return h`${warn}<div class="sum how"><span id="h-how"></span><b data-tot="${s.i}"></b></div><div class="btns">${s.i<s.names.length-1?h`<button class="btn" data-a="hSide" data-v="${s.i+1}" data-top="1">Dalej: ${s.names[s.i+1]}</button>`:save}</div>`;
 }
+function handView(s){
+  const d=S.draft.hand,R=s.g.rules,e=d.s[s.i];
+  const end=h`<div class="btns ends"><button class="link" data-a="hMode" data-v="${d.quick?0:1}">${d.quick?'Wpisz dokładnie, z kanastami':'Wpisz tylko gotowy wynik'}</button>${S.draft.edit?h`<button class="link red" data-a="delHand">Usuń rozdanie</button>`:''}</div>`;
+  if(d.quick)return h`<div class="grp"><ul class="card">${s.names.map((n,i)=>h`<li><div class="row"><label class="g" for="f-pts${i}">${n}<span class="sub" style="display:block">razem <span class="num" data-sum="${i}"></span></span></label><button class="ico" data-a="neg" data-i="${i}" aria-label="${n}: zmień znak"><b aria-hidden="true">+/−</b></button><input class="in n" id="f-pts${i}" data-pts="${i}" inputmode="numeric" enterkeyhint="next" autocomplete="off" placeholder="0" value="${d.s[i].pts?String(d.s[i].pts).replace('-','−'):''}"></div></li>`)}</ul><p class="foot">Wpisz gotowy wynik rozdania. Kanasty i zamknięcia nie trafią wtedy do statystyk.</p></div>${end}`;
+  const row=(f,ic,n,sub)=>h`<li><div class="row">${mini(ic)}<span class="g">${n} <span class="sub">${sub}</span></span>${step(f,e[f],n)}</div></li>`,mine=d.out===s.i;
+  const pts=f=>h`<li class="kar"><div class="row"><label class="g" for="f-${f}">${NAZ[f]} <span class="sub" data-ile="${f}"></span></label><input class="in n" id="f-${f}" data-f="${f}" inputmode="numeric" enterkeyhint="next" autocomplete="off" placeholder="0" value="${e[f]||''}"></div>
+    <div class="jak"><button class="btn soft" data-a="photo" data-f="${f}" aria-label="${NAZ[f]}: policz ze zdjęcia">${I('camera')} <span class="nap">Zdjęcie</span> <span class="mod" aria-hidden="true">${MODEL?.numer?'v'+MODEL.numer:''}</span></button><button class="btn soft" data-a="calc" data-f="${f}" aria-label="${NAZ[f]}: policz z kart">${I('calc')} <span class="nap">Policz</span></button></div></li>`;
+  return h`<ul class="card"><li><label class="row">${I('flag')}<span class="g">Zamyka rozdanie <span class="sub">${d.out>=0&&!mine?`teraz: ${s.names[d.out]}`:h`<span class="kr">${N(R.out)}</span>`}</span></span><input type="checkbox" class="sw" data-a="hOut" data-v="${s.i}" ${mine?'checked':''}></label></li>
+      ${mine?h`<li><label class="row"><span class="g">Cała ręka naraz <span class="sub kr">${N(R.outHand)} zamiast ${N(R.out)}</span></span><input type="checkbox" class="sw" id="h-hand" data-a="hHand" ${d.outHand?'checked':''}></label></li>`:''}</ul>
+    <ul class="card gap">${row('natural','natural','Czyste',N(R.natural))}${row('mixed','mixed','Mieszane',N(R.mixed))}${R.wild||e.wild?row('wild','wild','Dzikie',N(R.wild)):''}${row('red3','red3','Czerwone trójki',N(R.red3))}${R.red3hand||e.red3hand?row('red3hand','red3','Trójki w ręce',N(-R.red3hand)):''}</ul>
+    <ul class="card gap">${pts('cards')}${pts('left')}</ul>${end}`;
+}
+/* Liczenie z kart: osobny ekran arkusza, ten sam układ co wynik ze zdjęcia. */
+const calcView=s=>h`<div class="grp calc"><ul class="card">${CARDS.map(([n,v],j)=>h`<li><div class="row"><span class="g">${n} <span class="sub nb">po ${v}</span></span>${step(`k${j}`,s.counts[s.i+s.calc]?.[j]||0,n)}</div></li>`)}</ul><p class="foot">${s.calc==='cards'?'Wlicz karty z kanast. ':''}Czerwone trójki wpisujesz osobno, nie tutaj.</p></div>`;
+const calcFoot=s=>h`<div class="sum"><label class="g" for="f-${s.calc}">Razem</label><input class="in n" id="f-${s.calc}" data-f="${s.calc}" inputmode="numeric" autocomplete="off" placeholder="0" value="${S.draft.hand.s[s.i][s.calc]||''}"></div><div class="btns"><button class="btn" data-a="calcNo">Gotowe</button></div>`;
 /* Karty ze zdjęcia: rozpoznaje je foto/licznik.js w osobnym wątku, w telefonie. */
 const FK=['A','2','3r','3b','4','5','6','7','8','9','10','J','Q','K','JOKER'],FN={'3r':'3 czerwona','3b':'3 czarna',JOKER:'Joker'};
 const fg=c=>c===14?0:c<2?1:c===2?-1:c>=8?2:3,ft=c=>c===14?'JOK':FK[c][0]==='3'?'3':FK[c];
@@ -859,32 +897,42 @@ async function photoCount(p){
 }
 const photoMsg=p=>p.what==='pobieram'?`Pobieram najnowsze rozpoznawanie kart: ${p.pct}%`:p.what?`Szukam kart: ${p.pct}%`:'Otwieram zdjęcie…';
 function photoView(p){
-  if(p.state==='pick')return h`<div class="grp"><p class="foot">Zrób zdjęcie z góry, tak żeby było widać róg każdej karty.</p><p class="foot modt">${modelTxt()}</p></div><div class="btns"><button class="btn" data-a="photo" data-f="${p.f}" data-how="cam">Zrób zdjęcie</button><button class="btn soft" data-a="photo" data-f="${p.f}" data-how="gal">Wybierz z galerii</button></div>`;
+  if(p.state==='pick')return h`<div class="grp"><p class="foot">Zrób zdjęcie z góry, tak żeby było widać róg każdej karty.</p><p class="foot modt">${modelTxt()}</p></div>`;
   if(p.state==='crop')return h`<div class="grp"><div class="kadr"><img src="${p.url}" alt="Zdjęcie do przycięcia" draggable="false"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points=""/></svg>${p.box?h`<i class="ram" style="left:${p.box.x*100}%;top:${p.box.y*100}%;width:${p.box.w*100}%;height:${p.box.h*100}%"></i>`:''}</div>
-    <p class="foot" role="status">${p.box?'Policzę tylko karty w ramce. Narysuj jeszcze raz, żeby ją zmienić, albo stuknij zdjęcie, żeby ją usunąć.':'Obrysuj palcem swoje karty, a dopasuję ramkę. Bez obrysu policzę całe zdjęcie.'}${p.auto?' Zdjęcie obróciłem sam.':''}</p></div>
-    <div class="btns"><button class="btn" data-a="pCount">${p.box?'Policz karty w ramce':'Policz całe zdjęcie'}</button><button class="btn soft" data-a="pTurn">Obróć zdjęcie</button></div>`;
-  if(p.state==='err')return h`<div class="grp"><p class="warn">${p.err}</p></div><div class="btns"><button class="btn" data-a="photo" data-f="${p.f}">Wybierz inne zdjęcie</button></div>`;
+    <p class="foot" role="status">${p.box?'Policzę tylko karty w ramce. Narysuj jeszcze raz, żeby ją zmienić, albo stuknij zdjęcie, żeby ją usunąć.':'Obrysuj palcem swoje karty, a dopasuję ramkę. Bez obrysu policzę całe zdjęcie.'}${p.auto?' Zdjęcie obróciłem sam.':''}</p></div>`;
+  if(p.state==='err')return h`<div class="grp"><p class="warn">${p.err}</p></div>`;
   const pic=p.W?h`<div class="foto ${p.big?'duze':''}" id="p-box"><div data-a="pTap"><img src="${p.url}" alt="Zdjęcie kart">${p.m.map((m,i)=>h`<button class="${m.c===14?'j':m.c===2?'r':''} ${m.s<.6||m.spor?'q':''}" data-a="pMark" data-i="${i}" aria-pressed="${p.sel===i}" aria-label="${FN[FK[m.c]]||FK[m.c]}${m.s<.6||m.spor?', niepewna':''}" style="left:${(m.tx??m.x)/p.W*100}%;top:${m.y/p.H*100}%">${ft(m.c)}</button>`)}</div></div>`:'';
   if(p.state!=='ok')return h`<div class="grp">${pic}<p class="foot" id="p-st" role="status">${photoMsg(p)}</p></div>`;
-  const s=fsum(p),ile=(j,n,l)=>h`<span class="step"><button data-a="pAdj" data-j="${j}" data-d="-1" aria-label="${l}: mniej">${I('minus')}</button><b class="num" id="p-k${j}" aria-live="polite">${n}</b><button data-a="pAdj" data-j="${j}" data-d="1" aria-label="${l}: więcej">${I('plus')}</button></span>`,un=p.m.filter(m=>m.s<.6||m.spor).length,old=SH.counts[SH.i+p.f]?.some(n=>n);
-  return h`<div class="grp">${pic}<div class="btns" style="margin-top:.5rem"><button class="btn soft" data-a="pBig">${p.big?'Pomniejsz':'Powiększ'}</button></div>
-    ${p.sel!=null?h`<h2>${p.m[p.sel]?'Jaka to karta?':'Dodaj kartę'}</h2><div class="wybor">${FK.map((n,c)=>h`<button data-a="pSet" data-v="${c}" aria-pressed="${p.m[p.sel]?.c===c}" aria-label="${FN[n]||n}">${c===14?'Joker':c===2?h`<span class="red">3 ♥♦</span>`:c===3?'3 ♠♣':n}</button>`)}</div>${p.m[p.sel]?h`<div class="btns"><button class="btn soft red" data-a="pDel">Usuń ten znacznik</button></div>`:''}`
-    :h`<p class="foot">${p.m.length?`Sprawdź znaczniki${un?`, zwłaszcza niepewne (pomarańczowe: ${un})`:''}. Stuknij znacznik, żeby poprawić, albo puste miejsce, żeby dodać kartę. Samą liczbę zmienisz też niżej, przyciskami − i +, a sumę wpiszesz ręcznie.`:'Nie widzę tu kart. Zrób zdjęcie z góry, tak żeby było widać róg każdej karty, albo stukaj w karty i dodaj je ręcznie.'}</p>`}</div>
+  const s=fsum(p),ile=(j,n,l)=>h`<span class="step"><button data-a="pAdj" data-j="${j}" data-d="-1" aria-label="${l}: mniej">${I('minus')}</button><b class="num" id="p-k${j}" aria-live="polite">${n}</b><button data-a="pAdj" data-j="${j}" data-d="1" aria-label="${l}: więcej">${I('plus')}</button></span>`,un=p.m.filter(m=>m.s<.6||m.spor).length;
+  return h`<div class="grp">${pic}<div class="trzy"><button class="btn soft" data-a="pBig">${p.big?'Pomniejsz':'Powiększ'}</button><button class="btn soft" data-a="pCrop">Ramka, obrót</button><button class="btn soft" data-a="photo" data-f="${p.f}">Nowe zdjęcie</button></div>
+    <p class="foot">${p.m.length?`Stuknij znacznik, żeby go poprawić, albo puste miejsce, żeby dodać kartę.${un?` Niepewne są pomarańczowe: ${un}.`:''} Same liczby zmienisz niżej.`:'Nie widzę tu kart. Zrób zdjęcie z góry, tak żeby było widać róg każdej karty, albo stukaj w karty i dodaj je ręcznie.'}</p></div>
     <p class="warn">Wersja próbna: często się myli, więc porównaj każdą kartę ze zdjęciem.</p>
-    <div class="grp"><ul class="card">${CARDS.map(([n,v],j)=>h`<li><div class="row"><span class="g">${n} <span class="sub">po ${v}</span></span>${ile(j,s.k[j],n)}</div></li>`)}${h`<li><div class="row"><span class="g">Czerwone trójki <span class="sub">${p.f==='cards'?'wpiszę osobno':SH.g.rules.red3hand?'wpiszę jako trójki w ręce':'nie liczą się'}</span></span>${ile(4,s.red,'Czerwone trójki')}</div></li>`}<li><div class="row"><b class="g">Razem, kart ${s.n}</b><input class="in n" id="p-sum" inputmode="numeric" autocomplete="off" aria-label="Razem punktów" value="${s.pts}"></div></li></ul></div>
-    <div class="btns"><button class="btn" data-a="photoOk" id="p-ok">Wpisz ${N(s.pts)}</button>${old?h`<button class="btn soft" data-a="photoOk" data-add="1">Dodaj do już wpisanych</button>`:''}<button class="btn soft" data-a="pCrop">Zmień ramkę lub obrót</button><button class="btn soft" data-a="photo" data-f="${p.f}">Zrób nowe zdjęcie</button></div><p class="foot" id="p-ver">${p.ver?.numer?`Rozpoznawanie kart: wersja ${p.ver.numer} z ${p.ver.data.split('-').reverse().join('.')}${p.ver.trafnosc?`, trafność ${p.ver.trafnosc}% na zdjęciach testowych`:''}.`:'Rozpoznawanie kart: poprzednia wersja, nowsza pobierze się z internetem.'}</p>`;
+    <div class="grp"><ul class="card">${CARDS.map(([n,v],j)=>h`<li><div class="row"><span class="g">${n} <span class="sub nb">po ${v}</span></span>${ile(j,s.k[j],n)}</div></li>`)}${h`<li><div class="row"><span class="g">Czerwone trójki <span class="sub">${p.f==='cards'?'wpiszę osobno':SH.g.rules.red3hand?'wpiszę jako trójki w ręce':'nie liczą się'}</span></span>${ile(4,s.red,'Czerwone trójki')}</div></li>`}</ul></div><p class="foot" id="p-ver">${p.ver?.numer?`Rozpoznawanie kart: wersja ${p.ver.numer} z ${p.ver.data.split('-').reverse().join('.')}${p.ver.trafnosc?`, trafność ${p.ver.trafnosc}% na zdjęciach testowych`:''}.`:'Rozpoznawanie kart: poprzednia wersja, nowsza pobierze się z internetem.'}</p>`;
+}
+/* Dół ekranu ze zdjęciem: zawsze to, co robi się w tej chwili. */
+function photoFoot(p){
+  if(p.state==='pick')return h`<div class="btns"><button class="btn" data-a="photo" data-f="${p.f}" data-how="cam">Zrób zdjęcie</button><button class="btn soft" data-a="photo" data-f="${p.f}" data-how="gal">Wybierz z galerii</button></div>`;
+  if(p.state==='crop')return h`<div class="btns obok"><button class="btn soft" data-a="pTurn">Obróć</button><button class="btn" data-a="pCount">${p.box?'Policz karty w ramce':'Policz całe zdjęcie'}</button></div>`;
+  if(p.state==='err')return h`<div class="btns"><button class="btn" data-a="photo" data-f="${p.f}">Wybierz inne zdjęcie</button></div>`;
+  if(p.state!=='ok')return'';
+  const was=p.m[p.sel];
+  if(p.sel!=null)return h`<h2>${was?'Jaka to karta?':'Dodaj kartę'}</h2><div class="wybor">${FK.map((n,c)=>h`<button data-a="pSet" data-v="${c}" aria-pressed="${was?.c===c}" aria-label="${FN[n]||n}">${c===14?'Joker':c===2?h`<span class="red">3 ♥♦</span>`:c===3?'3 ♠♣':n}</button>`)}</div><div class="btns ${was?'two':''}">${was?h`<button class="btn soft red" data-a="pDel">Usuń znacznik</button>`:''}<button class="btn soft" data-a="pMark" data-i="${p.sel}">${was?'Zostaw':'Nie dodawaj'}</button></div>`;
+  const s=fsum(p),old=SH.counts[SH.i+p.f]?.some(n=>n);
+  return h`<div class="sum"><label class="g" for="p-sum">Razem, kart ${s.n}</label><input class="in n" id="p-sum" inputmode="numeric" autocomplete="off" aria-label="Razem punktów" value="${s.pts}"></div><div class="btns ${old?'two':''}">${old?h`<button class="btn soft" data-a="photoOk" data-add="1">Dodaj do wpisanych</button>`:''}<button class="btn" data-a="photoOk" id="p-ok">Wpisz ${N(s.pts)}</button></div>`;
 }
 /* Sumy odświeżają się podczas pisania, bez przerysowania pól. */
 function liveHand(){
   if(!S.draft||!$('#h-warn'))return;
   const d=S.draft.hand,s=SH,R=s.g.rules,e=d.s[s.i];
   $$('[data-tot]',dlg).forEach(x=>x.textContent=N(score(d,+x.dataset.tot,R)));
+  $$('[data-ile]',dlg).forEach(x=>{const n=(s.counts[s.i+x.dataset.ile]||[]).reduce((a,b)=>a+b,0);x.textContent=n?`z ${pl(n,'karty','kart','kart')}`:''});
   $$('[data-sum]',dlg).forEach(x=>x.textContent=N(s.before[+x.dataset.sum]+score(d,+x.dataset.sum,R)));
   if($('#h-how')){
     const parts=[[e.natural*R.natural+e.mixed*R.mixed+e.wild*R.wild,'kanasty'],[outPts(d,s.i,R),'zamknięcie'],[red3Pts(e,R)-e.red3hand*R.red3hand,'trójki'],[e.cards,'karty'],[-e.left,'ręka']].filter(p=>p[0]);
     $('#h-how').textContent=parts.length?parts.map(([v,n],i)=>(i?(v<0?'− ':'+ '):v<0?'−':'')+`${N(Math.abs(v))} ${n}`).join(' '):'Jeszcze nic nie wpisano';
   }
-  const w=handEmpty(d)?[]:check(d,s.g,s.names,s.before);
+  /* Uwagi do osoby, którą właśnie wpisujesz, czekają na jej karty albo na przejście dalej. */
+  const early=!d.quick&&!S.draft.edit&&s.i<s.names.length-1&&!e.cards&&!e.left,w=handEmpty(d)?[]:check(d,s.g,s.names,s.before).filter(x=>!early||!x.startsWith(s.names[s.i]+':'));
   $('#h-warn').innerHTML=w.length?h`<ul class="warn">${w.map(x=>h`<li>${x}</li>`)}</ul>`.h:'';
 }
 function setField(f,v,typed){
@@ -921,15 +969,14 @@ async function openExport(only){
 function backedUp(){if(!SH?.only){S.backup=Date.now();save()}}
 async function copy(t){try{await navigator.clipboard.writeText(t);return true}catch{const x=$('#x-code');if(!x)return false;x.focus();x.select();x.setSelectionRange(0,1e9);try{return document.execCommand('copy')}catch{return false}}}
 function openImport(){
-  sheet({title:'Wczytaj dane',text:'',D:null,err:'',twins:new Set(),
+  sheet({title:'Wczytaj dane',foot(){return this.D&&h`<div class="btns ${S.games.length?'two':''}">${S.games.length?h`<button class="btn soft red" data-a="doReplace">Zastąp moje dane</button>`:''}<button class="btn" data-a="doMerge">${S.games.length||S.players.length?'Dołącz do moich':'Wczytaj'}</button></div>`},text:'',D:null,err:'',twins:new Set(),
     view(){
       const d=this.D,pv=d&&merge(S,d,this.twins).r,tw=d?d.players.filter(p=>!S.players.some(x=>x.id===p.id)&&S.players.some(x=>same(x.name,p.name))):[];
       return h`<div class="grp"><textarea class="in" id="i-text" rows="5" placeholder="Wklej tu kod, JSON albo tabelę CSV" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Kod, JSON albo tabela CSV"></textarea>
         <div class="btns"><label class="btn soft" style="cursor:pointer">${I('down')} Wybierz plik<input type="file" id="i-file" class="sr" accept=".json,.txt,.csv,application/json,text/plain,text/csv,text/comma-separated-values"></label></div></div>
       ${this.err&&h`<p class="warn" role="alert">${this.err}</p>`}
       ${d&&h`<div class="grp"><h2>W środku</h2><ul class="card"><li><div class="row"><span class="g">${players_(d.players.length)}</span><span class="val">${pv.players?`${N(pv.players)} nowych`:'bez nowych'}</span></div></li><li><div class="row"><span class="g">${games_(d.games.length)}</span><span class="val">${[pv.games&&`${N(pv.games)} nowych`,pv.changed&&`${N(pv.changed)} poprawionych`,pv.same&&`${N(pv.same)} już masz`].filter(Boolean).join(', ')||'brak'}</span></div></li></ul>${d.skipped?h`<p class="foot">Pominięte wiersze bez wyniku którejś strony: ${d.skipped}.</p>`:''}</div>
-        ${tw.length?h`<div class="grp"><h2>Czy to te same osoby?</h2><ul class="card">${tw.map(p=>h`<li><label class="row"><span class="g">${p.name}<span class="sub" style="display:block">${this.twins.has(p.id)?'Statystyki się połączą':'Dojdzie jako osobny gracz'}</span></span><input type="checkbox" class="sw" id="tw-${p.id}" data-a="twin" data-id="${p.id}" ${this.twins.has(p.id)?'checked':''}></label></li>`)}</ul></div>`:''}
-        <div class="btns"><button class="btn" data-a="doMerge">${S.games.length||S.players.length?'Dołącz do moich':'Wczytaj'}</button>${S.games.length?h`<button class="btn soft red" data-a="doReplace">Zastąp moje dane</button>`:''}</div>`}`}});
+        ${tw.length?h`<div class="grp"><h2>Czy to te same osoby?</h2><ul class="card">${tw.map(p=>h`<li><label class="row"><span class="g">${p.name}<span class="sub" style="display:block">${this.twins.has(p.id)?'Statystyki się połączą':'Dojdzie jako osobny gracz'}</span></span><input type="checkbox" class="sw" id="tw-${p.id}" data-a="twin" data-id="${p.id}" ${this.twins.has(p.id)?'checked':''}></label></li>`)}</ul></div>`:''}`}`}});
 }
 async function readImport(t){
   const s=SH;if(!s||!('twins' in s))return;s.err='';s.D=null;
@@ -955,6 +1002,7 @@ const A={
     const sides=s.mode==='solo'?s.sel.map(p=>[p]):[0,1,2].map(i=>s.sel.filter(p=>(s.team[p]??0)===i)).filter(x=>x.length);
     begin(s.mode,sides,Math.max(100,s.target||5000));save();location.hash='gra';shut();scrollTo(0,0);
   },
+  by(b){F.by=b.dataset.v;draw()},
   hand(b){openHand(G(b.dataset.id));liveHand();modelGet()},
   editHand(b){openHand(G(b.dataset.id),b.dataset.hand);liveHand();modelGet()},
   hMode(b){
@@ -965,9 +1013,9 @@ const A={
     else if(SH.full){Object.assign(d,SH.full)}else Object.assign(d,{quick:false,s:newHand(n,false).s});
     if(!S.draft.edit)S.quick=q;save();drawSheet();liveHand();
   },
-  hOut(b){const d=S.draft.hand;d.out=+b.dataset.v;if(d.out<0)d.outHand=false;save();drawSheet();liveHand()},
+  hOut(b){const d=S.draft.hand;d.out=b.checked?+b.dataset.v:-1;if(d.out<0)d.outHand=false;save();drawSheet();liveHand()},
   hHand(b){S.draft.hand.outHand=b.checked;save();liveHand()},
-  hSide(b){SH.i=+b.dataset.v;SH.calc=null;drawSheet();liveHand();if(b.dataset.top)$('[role=tablist]',dlg).scrollIntoView({block:'start'});$(`[role=tab][data-v="${SH.i}"]`,dlg).scrollIntoView({inline:'nearest',block:'nearest'})},
+  hSide(b){SH.i=+b.dataset.v;SH.calc=null;drawSheet();liveHand();if(b.dataset.top)$('.sh-body').scrollTop=0;$(`[role=tab][data-v="${SH.i}"]`,dlg).scrollIntoView({inline:'nearest',block:'nearest'})},
   photo(b){
     const f=b.dataset.f,how=b.dataset.how;
     /* Android pokazuje przy zwykłym wyborze samą galerię, więc pytamy sami. iPhone ma własne menu z aparatem. */
@@ -999,9 +1047,9 @@ const A={
     if(p.sum!=null){/* Suma wpisana ręcznie nie musi zgadzać się z liczbą kart, więc zostaje sam wynik. */const was=b.dataset.add?e[p.f]||0:0;delete s.counts[key];e[p.f]=Math.min(9999,was+p.sum)}
     else{s.counts[key]=k;e[p.f]=k.reduce((a,n,j)=>a+n*CARDS[j][1],0)}
     const t=p.f==='cards'?'red3':s.g.rules.red3hand?'red3hand':'';if(t&&r.red)e[t]=Math.min(mx,r.red+(old?e[t]:0));
-    photoStop(p);s.photo=null;s.calc=p.sum!=null?null:p.f;save();drawSheet();liveHand();$('#f-'+p.f).scrollIntoView({block:'center'});
+    photoStop(p);s.photo=null;s.calc=null;save();drawSheet();liveHand();$('#f-'+p.f).scrollIntoView({block:'center'});
   },
-  calc(b){SH.calc=SH.calc===b.dataset.f?null:b.dataset.f;drawSheet();liveHand()},
+  calc(b){SH.calc=b.dataset.f;drawSheet();$('.sh-body').scrollTop=0},calcNo(){SH.calc=null;drawSheet();liveHand()},
   step(b){const f=b.dataset.f;setField(f,(parseInt($('#f-'+f).value,10)||0)+ +b.dataset.d)},
   neg(b){const e=S.draft.hand.s[+b.dataset.i],x=$('#f-pts'+b.dataset.i);e.pts=-e.pts;x.value=e.pts?String(e.pts).replace('-','−'):x.value==='−'?'':'−';x.focus();save();liveHand()},
   dropHand(){
@@ -1044,7 +1092,7 @@ const A={
   twin(b){b.checked?SH.twins.add(b.dataset.id):SH.twins.delete(b.dataset.id);const t=$('#i-text').value;drawSheet();$('#i-text').value=t},
   doMerge(){const{D:d,twins}=SH;shut();let r;change(()=>{({S,r}=merge(S,d,twins))});toast(r.games+r.changed+r.players?`Wczytano: ${games_(r.games+r.changed)}, ${players_(r.players)}`:'Masz już wszystkie te dane')},
   doReplace(){const d=SH.D;shut();change(()=>{d.quick=S.quick;S=d},'Dane zastąpione')},
-  cheatOpen(){sheet({title:'Punktacja',view:()=>h`<div class="grp">${cheat(S.rules)}</div>`})},
+  cheatOpen(b){const R=G(b.dataset.id)?.rules||S.rules;sheet({title:'Punktacja',view:()=>h`<div class="grp">${cheat(R)}</div>`})},
   rNeg(b){SH.R.red3neg=b.checked},rReset(){SH.R={...structuredClone(DEF)};drawSheet()},
   saveRules(){const R=cleanRules(SH.R),id=SH.g?.id;shut();change(()=>{if(id){const g=G(id);g.rules=R;settle(g)}else S.rules=R},'Zasady zapisane')},
   playerAdd(){nameSheet('Nowy gracz','','addPlayer')},
@@ -1070,6 +1118,10 @@ const A={
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&b.type!=='checkbox'&&!b.disabled)A[b.dataset.a](b,e)});
 function pDraw(){const a=$('#p-box'),l=a?.scrollLeft||0,t=a?.scrollTop||0;drawSheet();const n=$('#p-box');if(n){n.scrollLeft=l;n.scrollTop=t}}
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('tr[data-a]')){e.preventDefault();A[e.target.dataset.a](e.target)}});
+dlg.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||!e.target.matches('.in.n,.step input'))return;e.preventDefault();
+  const all=$$('.in.n,.step input',dlg),n=all[all.indexOf(e.target)+1];n?n.focus():e.target.blur();
+});
 document.addEventListener('submit',e=>{
   e.preventDefault();const s=e.target.dataset.s;
   if(s!=='ngAdd')return A[s]();
