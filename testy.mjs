@@ -83,3 +83,38 @@ test('dołączanie danych',()=>{
   const newer=structuredClone(mine);newer.games[0].upd=9e12;newer.games[0].hands=[quick(5,5000)];
   assert.equal(L.merge(mine,newer,new Set()).S.games[0].hands[0].s[1].pts,5000);assert.equal(mine.games.length,1,'moje dane bez zmian do zapisu');
 });
+const CSV=`,Ola,Marek,Kasia,Tomek,,Wartość,,Data,"Ola, Marek",,"Kasia, Tomek",,,"Ola, Marek",,"Kasia, Tomek"
+Wygrana,,,1,,,100,,,5200,X,4100,,,1,,1
+Czysta,1,,,,,500,,,3900,,5035,X,,,,
+Brudna,,,1,,,300,,,,,,,,,,
+Czerwone3,,1,,,,100,,,,,,,,,,
+Minus,30,,,15,,-1,,,,,,,,,,
+Jokery,1,,1,1,,50,,,,,,,,,,
+"As, 2",2,,3,,,20,,,,,,,,,,
+K-8ki,5,5,10,,,10,,,,,,,,,,
+7ki-3ki,,1,,5,,5,,,,,,,,,,
+Suma pary,765,,670,,,,,,,,,,,,,
+Runda1,1000,,400,,,,,,,,,,,,,
+Runda2,765,,670,,,,,,,,,,,,,
+Runda3,,,,,,,,,,,,,,,,
+`;
+const twins=(d,S)=>new Set(d.players.filter(p=>S.players.some(x=>x.name===p.name)).map(p=>p.id));
+test('tabela CSV z arkusza',async()=>{
+  const d=await L.unpack(CSV),[a,b,g]=d.games;assert.equal(d.games.length,3);assert.deepEqual(d.players.map(p=>p.name),['Ola','Marek','Kasia','Tomek']);
+  assert.ok(a.final&&a.undated&&a.how==='target');assert.deepEqual([a,b].map(x=>L.standing(x).winner),[0,1]);
+  assert.equal(g.ended,null);assert.deepEqual(L.totals(g),[1765,1070]);assert.ok(g.hands[0].quick);
+  assert.deepEqual(g.hands[1].s,[e({natural:1,red3:1,cards:195,left:30}),e({mixed:1,cards:285,left:15})]);assert.equal(g.hands[1].out,1);
+  for(const sep of[';','\t'])assert.deepEqual((await L.unpack(CSV.replace(/"([^"]*)"|,/g,(m,x)=>x??sep).replace(/\n/g,'\r\n'))).games.map(x=>L.totals(x)),d.games.map(x=>L.totals(x)));
+  assert.equal((await L.unpack(CSV.replace('Suma pary,765','Suma pary,0').replace('Runda2,765','Runda2,900'))).games[2].hands[1].quick,true,'karty bez zgodnej sumy nie wchodzą');
+  const day=(await L.unpack(CSV.replace(',,5200,X',',24.12.2026,5200,X'))).games[0];assert.ok(!day.undated);assert.equal(new Date(day.at).getDate(),24);
+  assert.deepEqual((await L.unpack(',Ola,Marek,,Ola,Marek\n,,,,5100,4300\n,,,,4800,4800\n,,,,10,')).games.map(x=>[x.mode,x.how,L.standing(x).winner]),[['solo','target',0],['solo','manual',null]]);
+  await assert.rejects(L.unpack('mleko, chleb\nmasło, ser'),/Nie widzę tu tabeli/);await assert.rejects(L.unpack(CSV.split('\n')[0]+'\n'),/nie ma żadnego wyniku/);
+});
+test('ponowne wczytanie CSV',async()=>{
+  const S=L.merge(L.blank(),await L.unpack(CSV),new Set()).S,again=async(t,x=S)=>{const d=await L.unpack(t,x);return L.merge(x,d,twins(d,x))};
+  assert.deepEqual((await again(CSV)).r,{players:0,games:0,changed:0,same:3},'nic nie dubluje');
+  const mine=structuredClone(S);mine.games[2].hands.push(quick(100,200));
+  assert.equal((await again(CSV,mine)).S.games[2].hands.length,3,'dograne w aplikacji zostaje');
+  const m=await again(CSV.replace('Runda3,,,','Runda3,500,,300').replace('3900,,5035,X,,,,','3900,,5035,X,,,,\n,,,,,,,,,5600,X,20,,,,,'));
+  assert.deepEqual(m.r,{players:0,games:1,changed:1,same:2});assert.deepEqual(L.totals(m.S.games[2]),[2265,1370]);assert.equal(m.S.games[2].hands[1].quick,false);
+});

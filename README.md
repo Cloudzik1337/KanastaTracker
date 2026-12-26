@@ -6,6 +6,16 @@ Licznik punktów do kanasty na telefon. Jedna strona HTML, bez serwera, kont i b
 - **Statystyki:** wygrane, średnia na rozdanie i na partię, kanasty, zamknięcia, pary, bilans z każdym przeciwnikiem i rekordy.
 - **Dane:** kod do skopiowania (base64) albo plik JSON. Druga osoba wczytuje go u siebie, a potem każdy prowadzi swoje dane osobno.
 
+## Wyniki z Excela
+
+**Więcej → Wczytaj kod, plik albo CSV**. Zapisz arkusz jako CSV (przecinek, średnik albo tabulator) w takim układzie:
+
+- W pierwszym wierszu, od drugiej kolumny, imiona graczy. Dalej w tym samym wierszu nagłówki stron, np. `Ola, Marek` i `Kasia, Tomek`, a pod nimi wyniki końcowe partii, po jednej w wierszu.
+- Kolumna `Data` jest opcjonalna. Bez niej partie wchodzą jako „Bez daty”.
+- Wiersze `Runda1`, `Runda2`… w kolumnach graczy to partia, która jeszcze trwa. Wiersze `Czysta`, `Brudna`, `Czerwone3`, `Minus`, `Jokery`, `As, 2`, `K-8ki`, `7ki-3ki` i `Wygrana` opisują jej ostatnią rundę.
+
+Ten sam plik możesz wczytać ponownie po dopisaniu wyników: dojdą tylko nowe, a rozdania dograne w aplikacji zostaną.
+
 ## GitHub Pages
 
 1. W repozytorium: **Settings → Pages**.

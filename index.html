@@ -391,11 +391,79 @@ async function pack(o){
   if(typeof CompressionStream==='function')return 'KANASTA1z.'+b64(new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()));
   return 'KANASTA1j.'+b64(u);
 }
-async function unpack(text){
+/* Tabela z arkusza zapisana jako CSV, z przecinkiem, średnikiem albo tabulatorem. */
+function csvRows(t){
+  const n={',':0,';':0,'\t':0},rows=[[]];let q=false,x='';
+  for(const c of t){if(c==='"')q=!q;else if(!q){if(c==='\n')break;if(c in n)n[c]++}}
+  const sep=Object.keys(n).reduce((a,b)=>n[b]>n[a]?b:a);q=false;
+  for(let i=0;i<t.length;i++){
+    const c=t[i];
+    if(q){if(c!=='"')x+=c;else if(t[i+1]==='"'){x+=c;i++}else q=false}
+    else if(c==='"')q=true;
+    else if(c===sep||c==='\n'){rows.at(-1).push(x.trim());x='';if(c==='\n')rows.push([])}
+    else if(c!=='\r')x+=c;
+  }
+  rows.at(-1).push(x.trim());return rows;
+}
+const csvNum=x=>{x=String(x??'').replace(/\s/g,'').replace('−','-');return/^-?\d{1,6}([.,]0+)?$/.test(x)?parseInt(x,10):null};
+function csvDay(x){
+  let m=String(x??'').match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})\b/);const r=m?m.slice(1):(m=String(x??'').match(/^(\d{1,2})[-./](\d{1,2})[-./](\d{4})\b/))?[m[3],m[2],m[1]]:null;
+  if(!r)return null;const d=new Date(+r[0],r[1]-1,+r[2],12);return d.getMonth()===r[1]-1&&d.getDate()===+r[2]?d.getTime():null;
+}
+const csvId=x=>{let a=2166136261;for(const c of x)a=Math.imul(a^c.codePointAt(0),16777619)>>>0;return a.toString(36)};
+const csvKey=x=>String(x??'').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g,'');
+const CSVROW=[['natural',/^czyst/],['mixed',/^(brudn|mieszan)/],['red3',/^cze.*3$/],['left',/^minus/],['out',/^(wygran|zamkn)/],['k0',/^joker/],['k1',/^(as|2)/],['k2',/^(k.*8|8.*k)/],['k3',/^(7.*[34]|4.*7)/]];
+/* Pierwszy wiersz: imiona, a dalej nagłówki stron (np. „Ola, Marek”) z wynikami końcowymi pod spodem.
+   Po lewej mogą być sumy rund trwającej partii i karty z ostatniej rundy. S to moje dane: partie, które już mam, dostają ten sam id. */
+function fromCsv(text,S=blank()){
+  const rows=csvRows(text),now=Date.now();let names=[],sides=[],top=-1;
+  for(let i=0;i<Math.min(rows.length,20)&&sides.length<2;i++){
+    const r=rows[i],end=r.findIndex((x,j)=>j&&!x);names=r.slice(1,end<0?r.length:end).map(cleanName);sides=[];top=i;
+    for(let c=names.length+1;c<r.length;c++){
+      const p=r[c].split(/\s*[,;+&/]\s*|\s+i\s+/).map(x=>names.findIndex(n=>x&&same(n,cleanName(x))));
+      if(!p.includes(-1)&&!sides.some(s=>s.who.some(k=>p.includes(k)))&&new Set(p).size===p.length)sides.push({who:p,col:c});
+    }
+  }
+  if(sides.length<2||new Set(names.map(csvKey)).size!==names.length)throw Error('Nie widzę tu tabeli z wynikami. Pierwszy wiersz musi mieć imiona graczy, a dalej nagłówki par, np. „Ola, Marek” i „Kasia, Tomek”.');
+  const tag='csv'+csvId(sides.map(s=>s.who.map(k=>names[k].toLowerCase()).join('+')).join('|')),pid=k=>`${tag}p${k}`,body=rows.slice(top+1);
+  const mk=(id,at,hands)=>settle({id,at,upd:0,ended:null,how:null,mode:sides.some(s=>s.who.length>1)?'team':'solo',sides:sides.map(s=>s.who.map(pid)),dealer:0,rules:structuredClone(S.rules),hands});
+  const quick=(id,at,p)=>({id,at,quick:true,out:-1,outHand:false,s:p.map(pts=>({pts}))}),eq=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
+  const mine=S.games.filter(g=>g.sides.length===sides.length&&g.sides.every((s,i)=>s.length===sides[i].who.length&&sides[i].who.every(k=>s.some(id=>same(S.players.find(p=>p.id===id)?.name??'',names[k])))));
+  const games=[],used=new Set(),seen={},dc=rows[top].findIndex(x=>/^dat/i.test(x));let skipped=0;
+  body.forEach(r=>{
+    const p=sides.map(s=>csvNum(r[s.col]));if(p.includes(null)){if(p.some(x=>x!==null))skipped++;return}
+    const day=dc<0?null:csvDay(r[dc]),key=p.join('x'),n=seen[key]=(seen[key]||0)+1,at=day||Date.UTC(2000,0,1,12)+games.length*864e5;
+    const old=mine.find(g=>g.ended&&!used.has(g.id)&&eq(totals(g),p)),id=old?old.id:`${tag}n${csvId(key)}x${n}`;used.add(id);
+    const g={...mk(id,at,[quick(id+'w',at,p)]),final:true,...(!day&&{undated:true})};
+    if(!g.ended)g.how='manual';g.ended=at;g.upd=old?0:now;games.push(g);
+    if(old?.undated&&day)Object.assign(g,structuredClone(old),{sides:g.sides,at:day,ended:day,undated:false,upd:old.upd+1});
+  });
+  /* Trwająca partia: sumy rund, a w ostatniej karty, jeśli dają dokładnie tę samą sumę. */
+  const sum=(r,s)=>s.who.reduce((a,k)=>a+(csvNum(r[k+1])||0),0),full=r=>names.some((_,k)=>csvNum(r[k+1])!==null);
+  const rounds=body.filter(r=>/^(runda|rozdanie)\d+$/.test(csvKey(r[0]))&&full(r)).map(r=>sides.map(s=>sum(r,s)));
+  if(rounds.length){
+    const id=`${tag}t${csvId(rounds[0].join('x'))}`,g=mk(id,now,rounds.map((p,i)=>quick(`${id}r${i+1}`,now,p))),d={};
+    for(const[k,re]of CSVROW){const r=body.find(r=>re.test(csvKey(r[0])));d[k]=sides.map(s=>r?Math.abs(sum(r,s)):0)}
+    const last=g.hands.at(-1),det={...last,quick:false,out:d.out.findIndex(x=>x>0),s:sides.map((_,i)=>({...EMPTY,natural:d.natural[i],mixed:d.mixed[i],red3:d.red3[i],left:d.left[i],cards:CARDS.reduce((a,c,j)=>a+c[1]*d['k'+j][i],0)}))};
+    if(eq(sides.map((_,i)=>score(det,i,g.rules)),rounds.at(-1)))g.hands[g.hands.length-1]=det;
+    const old=mine.find(o=>!o.final&&o.hands.length&&!used.has(o.id)&&o.hands.every((h,k)=>!rounds[k]||eq(o.sides.map((_,i)=>score(h,i,o.rules)),rounds[k])));
+    if(old){
+      const more=!old.ended&&rounds.length>old.hands.length;
+      Object.assign(g,structuredClone(old),{sides:g.sides,hands:more?[...structuredClone(old.hands),...g.hands.slice(old.hands.length)]:structuredClone(old.hands)});
+      if(more)settle(g);g.upd=more?old.upd+1:0;
+    }else g.upd=now;
+    if(!g.ended||old||!games.length||!eq(totals(g),totals(games.at(-1))))games.push(g);
+  }
+  if(!games.length)throw Error('Są imiona graczy, ale nie ma żadnego wyniku.');
+  const o=clean({app:'kanasta',v:2,players:names.map((name,k)=>({id:pid(k),name})).filter((_,k)=>sides.some(s=>s.who.includes(k))),games,rules:S.rules});
+  o.skipped=skipped;return o;
+}
+async function unpack(text,S){
   const t=String(text).trim();let json=t;
   if(!t)throw Error('Wklej kod albo wybierz plik.');
   if(t[0]!=='{'){
     const c=t.replace(/\s+/g,''),m=c.match(/KANASTA(\d+)([zj])\.([\w-]+)/);
+    if(!m&&/[,;\t]/.test(t))return fromCsv(String(text).replace(/^\uFEFF/,''),S);
     try{
       if(!m)json=new TextDecoder('utf-8',{fatal:true}).decode(unb64(c.replace(/=+$/,'')));
       else if(m[1]!=='1')throw 1;
@@ -507,7 +575,7 @@ function viewPlay(){
     <div class="btns"><button class="btn" data-a="newGame">${I('plus')} Nowa partia</button>
     ${last&&h`<button class="btn soft" data-a="again" data-id="${last.id}">Ten sam skład: ${last.sides.flat().map(P).join(', ')}</button>`}
     ${open.length?h`<button class="btn soft" data-a="resume" data-id="${open[0].id}">Dokończ partię ${open[0].undated?'':`z ${D(open[0].at,{day:'numeric',month:'long'})}`}</button>`:''}
-    ${!S.games.length&&h`<div class="btns two" style="margin-top:0"><button class="btn soft" data-a="importOpen">Mam kod</button><button class="btn soft" data-a="demoOn">Zobacz przykład</button></div>`}</div></div></header>
+    ${!S.games.length&&h`<div class="btns two" style="margin-top:0"><button class="btn soft" data-a="importOpen">Wczytaj dane</button><button class="btn soft" data-a="demoOn">Zobacz przykład</button></div>`}</div></div></header>
     ${notices()}`;
 }
 function notices(){
@@ -596,7 +664,7 @@ function viewPlayer(id){
 const rowBtn=(a,i,t,x='',c='')=>h`<li><button class="row ${c}" data-a="${a}" ${x}>${I(i)}<span class="g">${t}</span>${I('right','ch')}</button></li>`;
 function viewMore(){
   return h`${band('Więcej','Gracze, zasady i kopia danych.')}<div class="w">${notices()}
-    <section><h2>Dane</h2><ul class="card">${rowBtn('exportOpen','share','Wyślij komuś albo zrób kopię')}${rowBtn('importOpen','down','Wczytaj kod lub plik')}</ul>
+    <section><h2>Dane</h2><ul class="card">${rowBtn('exportOpen','share','Wyślij komuś albo zrób kopię')}${rowBtn('importOpen','down','Wczytaj kod, plik albo CSV')}</ul>
       <p class="foot">Wszystko jest zapisane tylko w tej przeglądarce, na tym telefonie. ${S.backup?`Ostatnia kopia: ${D(S.backup)}.`:'Nie masz jeszcze kopii.'} Wyczyszczenie danych przeglądarki usuwa też wyniki.</p></section>
     <section><h2>Zasady</h2><ul class="card">${rowBtn('cheatOpen','book','Ściąga z punktacji')}${rowBtn('rulesOpen','edit','Zmień zasady domowe')}</ul><p class="foot">Zmiana dotyczy nowych partii. Zasady trwającej partii zmienisz w jej opcjach.</p></section>
     <section><h2>Gracze</h2><ul class="card">${byName().map(p=>h`<li><button class="row" data-a="playerMenu" data-id="${p.id}"><span class="g">${p.name}</span><span class="val">${games_(S.games.filter(g=>g.sides.flat().includes(p.id)).length)}</span>${I('right','ch')}</button></li>`)}${rowBtn('playerAdd','plus','Dodaj gracza')}</ul></section>
@@ -771,16 +839,16 @@ function openImport(){
   sheet({title:'Wczytaj dane',text:'',D:null,err:'',twins:new Set(),
     view(){
       const d=this.D,pv=d&&merge(S,d,this.twins).r,tw=d?d.players.filter(p=>!S.players.some(x=>x.id===p.id)&&S.players.some(x=>same(x.name,p.name))):[];
-      return h`<div class="grp"><textarea class="in" id="i-text" rows="5" placeholder="Wklej tu kod albo JSON" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Kod albo JSON"></textarea>
-        <div class="btns"><label class="btn soft" style="cursor:pointer">${I('down')} Wybierz plik<input type="file" id="i-file" class="sr" accept=".json,.txt,application/json,text/plain"></label></div></div>
+      return h`<div class="grp"><textarea class="in" id="i-text" rows="5" placeholder="Wklej tu kod, JSON albo tabelę CSV" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Kod, JSON albo tabela CSV"></textarea>
+        <div class="btns"><label class="btn soft" style="cursor:pointer">${I('down')} Wybierz plik<input type="file" id="i-file" class="sr" accept=".json,.txt,.csv,application/json,text/plain,text/csv,text/comma-separated-values"></label></div></div>
       ${this.err&&h`<p class="warn" role="alert">${this.err}</p>`}
-      ${d&&h`<div class="grp"><h2>W środku</h2><ul class="card"><li><div class="row"><span class="g">${players_(d.players.length)}</span><span class="val">${pv.players?`${N(pv.players)} nowych`:'bez nowych'}</span></div></li><li><div class="row"><span class="g">${games_(d.games.length)}</span><span class="val">${[pv.games&&`${N(pv.games)} nowych`,pv.changed&&`${N(pv.changed)} poprawionych`,pv.same&&`${N(pv.same)} już masz`].filter(Boolean).join(', ')||'brak'}</span></div></li></ul></div>
+      ${d&&h`<div class="grp"><h2>W środku</h2><ul class="card"><li><div class="row"><span class="g">${players_(d.players.length)}</span><span class="val">${pv.players?`${N(pv.players)} nowych`:'bez nowych'}</span></div></li><li><div class="row"><span class="g">${games_(d.games.length)}</span><span class="val">${[pv.games&&`${N(pv.games)} nowych`,pv.changed&&`${N(pv.changed)} poprawionych`,pv.same&&`${N(pv.same)} już masz`].filter(Boolean).join(', ')||'brak'}</span></div></li></ul>${d.skipped?h`<p class="foot">Pominięte wiersze bez wyniku którejś strony: ${d.skipped}.</p>`:''}</div>
         ${tw.length?h`<div class="grp"><h2>Czy to te same osoby?</h2><ul class="card">${tw.map(p=>h`<li><label class="row"><span class="g">${p.name}<span class="sub" style="display:block">${this.twins.has(p.id)?'Statystyki się połączą':'Dojdzie jako osobny gracz'}</span></span><input type="checkbox" class="sw" id="tw-${p.id}" data-a="twin" data-id="${p.id}" ${this.twins.has(p.id)?'checked':''}></label></li>`)}</ul></div>`:''}
         <div class="btns"><button class="btn" data-a="doMerge">${S.games.length||S.players.length?'Dołącz do moich':'Wczytaj'}</button>${S.games.length?h`<button class="btn soft red" data-a="doReplace">Zastąp moje dane</button>`:''}</div>`}`}});
 }
 async function readImport(t){
   const s=SH;if(!s||!('twins' in s))return;s.err='';s.D=null;
-  if(String(t).trim())try{const d=await unpack(t);if(!d.players.length&&!d.games.length)throw Error('W tym kodzie nie ma graczy ani partii.');s.D=d;s.twins=new Set(d.players.filter(p=>S.players.some(x=>same(x.name,p.name))).map(p=>p.id))}catch(e){s.err=e.message}
+  if(String(t).trim())try{const d=await unpack(t,S);if(!d.players.length&&!d.games.length)throw Error('W tym kodzie nie ma graczy ani partii.');s.D=d;s.twins=new Set(d.players.filter(p=>S.players.some(x=>same(x.name,p.name))).map(p=>p.id))}catch(e){s.err=e.message}
   if(SH!==s)return;const old=$('#i-text')?.value;drawSheet();$('#i-text').value=s.file?'':old;s.file=false;
 }
 const sure=(title,text,btn,act,data='')=>sheet({title,view:()=>h`<div class="grp"><p>${text}</p></div><div class="btns"><button class="btn soft red" data-a="${act}" ${data}>${btn}</button></div>`});
@@ -856,7 +924,7 @@ const A={
   },
   saveFile(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([SH.json],{type:'application/json'}));a.download=SH.name+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);backedUp();toast('Plik jest w pobranych')},
   twin(b){b.checked?SH.twins.add(b.dataset.id):SH.twins.delete(b.dataset.id);const t=$('#i-text').value;drawSheet();$('#i-text').value=t},
-  doMerge(){const{D:d,twins}=SH;shut();let r;change(()=>{({S,r}=merge(S,d,twins))});toast(r.games+r.changed+r.players?`Wczytano: ${games_(r.games+r.changed)}, ${players_(r.players)}`:'Masz już wszystko z tego kodu')},
+  doMerge(){const{D:d,twins}=SH;shut();let r;change(()=>{({S,r}=merge(S,d,twins))});toast(r.games+r.changed+r.players?`Wczytano: ${games_(r.games+r.changed)}, ${players_(r.players)}`:'Masz już wszystkie te dane')},
   doReplace(){const d=SH.D;shut();change(()=>{d.quick=S.quick;S=d},'Dane zastąpione')},
   cheatOpen(){sheet({title:'Punktacja',view:()=>h`<div class="grp">${cheat(S.rules)}</div>`})},
   rNeg(b){SH.R.red3neg=b.checked},rReset(){SH.R={...structuredClone(DEF)};drawSheet()},
@@ -905,7 +973,7 @@ document.addEventListener('change',e=>{
   const x=e.target;
   if(x.type==='checkbox'&&x.dataset.a)A[x.dataset.a](x);
   else if(x.matches('select[data-f]')){F[x.dataset.f]=x.value;draw()}
-  else if(x.id==='i-file'&&x.files[0]){const f=x.files[0];if(f.size>LIMIT){SH.err='Ten plik jest za duży.';SH.D=null;drawSheet()}else{SH.file=true;f.text().then(readImport)}}
+  else if(x.id==='i-file'&&x.files[0]){const f=x.files[0];if(f.size>LIMIT){SH.err='Ten plik jest za duży.';SH.D=null;drawSheet()}else{SH.file=true;f.arrayBuffer().then(b=>{try{return new TextDecoder('utf-8',{fatal:true}).decode(b)}catch{return new TextDecoder('windows-1250').decode(b)}}).then(readImport)}}
   else if(x.id==='g-date'&&x.value){const g=G(x.dataset.id),[y,m,d]=x.value.split('-').map(Number),t=new Date(g.at);t.setFullYear(y,m-1,d);g.at=t.getTime();delete g.undated;g.upd=Date.now();save();toast('Data zmieniona')}
 });
 addEventListener('hashchange',()=>{shut();draw(false)});
