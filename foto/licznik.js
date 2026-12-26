@@ -113,6 +113,28 @@ export function wytnij(px, W, H, t, out) {
 const mediana = a => a.length ? a.sort((p, q) => p - q)[a.length >> 1] : 0;
 
 // siec(Float32Array) → { data, n }. Zwraca karty we współrzędnych zdjęcia.
+// Wyrównuje światło przed liczeniem: karty w cieniu robią się tak jasne jak reszta stołu.
+// Zdjęcie wyblakłe (najciemniejsze miejsca wcale nie są ciemne) dostaje zamiast tego zwykły kontrast.
+export function wyrownaj(px, W, H) {
+  const G = 32, sum = new Float64Array(G * G), ile = new Uint32Array(G * G), hist = new Uint32Array(256), szary = i => (px[i] * 77 + px[i + 1] * 150 + px[i + 2] * 29) >> 8;
+  for (let y = 0; y < H; y++) { const w = Math.min(G - 1, y * G / H | 0) * G; for (let x = 0; x < W; x++) { const g = szary((y * W + x) * 4), k = w + Math.min(G - 1, x * G / W | 0); sum[k] += g; ile[k]++; hist[g]++; } }
+  const prog = q => { let n = 0, v = 0; while (v < 255 && (n += hist[v]) < q * W * H) v++; return v; }, lo = prog(.01), hi = prog(.99);
+  if (lo > 90) {
+    const t = Uint8ClampedArray.from({ length: 256 }, (_, v) => (v - lo) * 255 / Math.max(40, hi - lo));
+    for (let i = 0; i < px.length; i += 4) { px[i] = t[px[i]]; px[i + 1] = t[px[i + 1]]; px[i + 2] = t[px[i + 2]]; }
+    return px;
+  }
+  const waga = Array.from({ length: 33 }, (_, i) => Math.exp(-((i - 16) ** 2) / 32)), odbij = i => i < 0 ? -i : i >= G ? 2 * G - 2 - i : i;
+  const rozmyj = (z, dx, dy) => Float32Array.from(z, (_, k) => { let a = 0, b = 0; const x = k % G, y = k / G | 0; for (let i = -16; i <= 16; i++) { const w = waga[i + 16]; a += w * z[odbij(y + i * dy) * G + odbij(x + i * dx)]; b += w; } return a / b; });
+  const tlo = rozmyj(rozmyj(Float32Array.from(sum, (s, k) => ile[k] ? s / ile[k] : 125), 1, 0), 0, 1).map(v => Math.min(4, Math.max(.6, 125 / Math.max(8, v))) ** .7);
+  const os = (n, d) => { const f = Math.min(G - 1, Math.max(0, (n + .5) * G / d - .5)), i = Math.min(G - 2, f | 0); return [i, f - i]; }, X = Array.from({ length: W }, (_, x) => os(x, W));
+  for (let y = 0, p = 0; y < H; y++) {
+    const [j, v] = os(y, H), a = j * G, b = a + G;
+    for (let x = 0; x < W; x++, p += 4) { const [i, u] = X[x], k = (tlo[a + i] * (1 - u) + tlo[a + i + 1] * u) * (1 - v) + (tlo[b + i] * (1 - u) + tlo[b + i + 1] * u) * v; px[p] *= k; px[p + 1] *= k; px[p + 2] *= k; }
+  }
+  return px;
+}
+
 export async function policz(px, W, H, siec, postep = () => {}) {
   const buf = new Float32Array(3 * Z * Z);
   const przejdz = async (t, od, ile) => {
@@ -171,7 +193,7 @@ if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScop
         const t = kafle(W, H, 1)[0], { data, n } = await siec(wytnij(new Uint8ClampedArray(px), W, H, t, new Float32Array(3 * Z * Z)));
         return postMessage({ id, co: 'gotowe', obrot: obrot(bezPowtorek(odczytaj(data, n, t.sk, 0, 0))) });
       }
-      postMessage({ id, co: 'gotowe', wersja: opis, karty: await policz(new Uint8ClampedArray(px), W, H, siec, p => mow('szukam', p)) });
+      postMessage({ id, co: 'gotowe', wersja: opis, karty: await policz(wyrownaj(new Uint8ClampedArray(px), W, H), W, H, siec, p => mow('szukam', p)) });
     } catch (e) { sesja = mam = null; postMessage({ id, co: 'blad', tekst: String(e?.message || e) }); }
   };
 }
