@@ -1,5 +1,6 @@
 // Trzyma aplikację w telefonie, żeby działała bez internetu.
 // Otwiera od razu zapisaną wersję, a nową pobiera w tle: zobaczysz ją przy następnym otwarciu.
+// Zmiana 2: aparat na Androidzie.
 const PACZKA = 'kanasta-1';
 const PLIKI = ['./', 'manifest.webmanifest', 'ikona-180.png', 'ikona-192.png', 'ikona-512.png', 'foto/licznik.js'];
 

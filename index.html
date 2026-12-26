@@ -811,7 +811,7 @@ async function photoRun(p,file){
     w.onerror=()=>{fw=null;if(!p.dead)fail(location.protocol==='file:'?'Liczenie ze zdjęcia działa tylko ze strony w internecie, nie z pliku.':'Nie udało się uruchomić rozpoznawania kart. Za pierwszym razem potrzebny jest internet.')};
     w.onmessage=({data:d})=>{
       if(d.id!==id||p.dead)return;
-      if(d.co==='gotowe'){p.m=d.karty;p.state='ok';redraw()}
+      if(d.co==='gotowe'){p.m=d.karty.map(m=>({...m,tx:Math.min(p.W*.97,Math.max(p.W*.03,m.x+Math.sign(m.kx-m.x||1)*(m.w/2+p.W*.032)))}));p.state='ok';redraw()}
       else if(d.co==='blad')fail(navigator.onLine===false||/siec|fetch|load/i.test(d.tekst)?'Nie udało się pobrać rozpoznawania kart. Za pierwszym razem potrzebny jest internet.':'Nie udało się odczytać tego zdjęcia.');
       else{p.what=d.co;p.pct=Math.round(d.ile*100);const e=$('#p-st');if(e)e.textContent=photoMsg(p)}
     };
@@ -820,8 +820,9 @@ async function photoRun(p,file){
 }
 const photoMsg=p=>p.what==='pobieram'?`Pobieram najnowsze rozpoznawanie kart: ${p.pct}%`:p.what?`Szukam kart: ${p.pct}%`:'Otwieram zdjęcie…';
 function photoView(p){
+  if(p.state==='pick')return h`<div class="grp"><p class="foot">Zrób zdjęcie z góry, tak żeby było widać róg każdej karty.</p></div><div class="btns"><button class="btn" data-a="photo" data-f="${p.f}" data-how="cam">Zrób zdjęcie</button><button class="btn soft" data-a="photo" data-f="${p.f}" data-how="gal">Wybierz z galerii</button></div>`;
   if(p.state==='err')return h`<div class="grp"><p class="warn">${p.err}</p></div><div class="btns"><button class="btn" data-a="photo" data-f="${p.f}">Wybierz inne zdjęcie</button></div>`;
-  const pic=p.W?h`<div class="foto ${p.big?'duze':''}" id="p-box"><div data-a="pTap"><img src="${p.url}" alt="Zdjęcie kart">${p.m.map((m,i)=>h`<button class="${m.c===14?'j':m.c===2?'r':''} ${m.s<.6||m.spor?'q':''}" data-a="pMark" data-i="${i}" aria-pressed="${p.sel===i}" aria-label="${FN[FK[m.c]]||FK[m.c]}${m.s<.6||m.spor?', niepewna':''}" style="left:${m.x/p.W*100}%;top:${m.y/p.H*100}%">${ft(m.c)}</button>`)}</div></div>`:'';
+  const pic=p.W?h`<div class="foto ${p.big?'duze':''}" id="p-box"><div data-a="pTap"><img src="${p.url}" alt="Zdjęcie kart">${p.m.map((m,i)=>h`<button class="${m.c===14?'j':m.c===2?'r':''} ${m.s<.6||m.spor?'q':''}" data-a="pMark" data-i="${i}" aria-pressed="${p.sel===i}" aria-label="${FN[FK[m.c]]||FK[m.c]}${m.s<.6||m.spor?', niepewna':''}" style="left:${(m.tx??m.x)/p.W*100}%;top:${m.y/p.H*100}%">${ft(m.c)}</button>`)}</div></div>`:'';
   if(p.state!=='ok')return h`<div class="grp">${pic}<p class="foot" id="p-st" role="status">${photoMsg(p)}</p></div>`;
   const s=fsum(p),un=p.m.filter(m=>m.s<.6||m.spor).length,old=SH.counts[SH.i+p.f]?.some(n=>n);
   return h`<div class="grp">${pic}<div class="btns" style="margin-top:.5rem"><button class="btn soft" data-a="pBig">${p.big?'Pomniejsz':'Powiększ'}</button></div>
@@ -926,7 +927,10 @@ const A={
   hHand(b){S.draft.hand.outHand=b.checked;save();liveHand()},
   hSide(b){SH.i=+b.dataset.v;SH.calc=null;drawSheet();liveHand();if(b.dataset.top)$('[role=tablist]',dlg).scrollIntoView({block:'start'});$(`[role=tab][data-v="${SH.i}"]`,dlg).scrollIntoView({inline:'nearest',block:'nearest'})},
   photo(b){
-    const f=b.dataset.f,x=document.createElement('input');x.type='file';x.accept='image/*';x.id='p-file';x.hidden=true;$('#p-file')?.remove();document.body.append(x);
+    const f=b.dataset.f,how=b.dataset.how;
+    /* Android pokazuje przy zwykłym wyborze samą galerię, więc pytamy sami. iPhone ma własne menu z aparatem. */
+    if(!how&&/Android/.test(navigator.userAgent)){if(SH.photo)photoStop(SH.photo);SH.photo={f,state:'pick',m:[],sel:null};drawSheet();$('.sh-body').scrollTop=0;return}
+    const x=document.createElement('input');x.type='file';x.accept='image/*';if(how==='cam')x.setAttribute('capture','environment');x.id='p-file';x.hidden=true;$('#p-file')?.remove();document.body.append(x);
     x.onchange=()=>{const file=x.files[0];x.remove();if(!file||!SH?.counts)return;if(SH.photo)photoStop(SH.photo);const p=SH.photo={f,state:'work',m:[],sel:null};drawSheet();$('.sh-body').scrollTop=0;photoRun(p,file)};x.click();
   },
   photoNo(){photoStop(SH.photo);SH.photo=null;drawSheet();liveHand()},
@@ -934,7 +938,7 @@ const A={
   pMark(b){const p=SH.photo;p.sel=p.sel===+b.dataset.i?null:+b.dataset.i;p.at=null;pDraw()},
   pTap(b,e){
     const p=SH.photo;if(p.state!=='ok'||!e)return;const r=b.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*p.W,y=(e.clientY-r.top)/r.height*p.H,k=p.W/r.width;
-    let best=null,bd=20*k;p.m.forEach((m,i)=>{const d=Math.hypot(m.x-x,m.y-y);if(d<bd){bd=d;best=i}});
+    let best=null,bd=20*k;p.m.forEach((m,i)=>{const d=Math.min(Math.hypot(m.x-x,m.y-y),Math.hypot((m.tx??m.x)-x,m.y-y));if(d<bd){bd=d;best=i}});
     p.sel=best??-1;p.at=best===null?{x,y}:null;pDraw();
   },
   pSet(b){const p=SH.photo,c=+b.dataset.v;if(p.m[p.sel])Object.assign(p.m[p.sel],{c,s:1,spor:false});else p.m.push({c,s:1,...p.at});p.sel=null;pDraw()},

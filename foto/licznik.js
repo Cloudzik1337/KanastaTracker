@@ -40,7 +40,7 @@ export function polacz(o) {
     const ax = a.x - a.kx, ay = a.y - a.ky, bx = b.x - b.kx, by = b.y - b.ky, ra = Math.hypot(ax, ay), rb = Math.hypot(bx, by), r = (ra + rb) / 2;
     if (!r || Math.max(ra, rb) > 1.7 * Math.min(ra, rb)) return;
     const d = Math.hypot(a.kx - b.kx, a.ky - b.ky) / r;
-    if (d > (a.c === b.c ? .5 : .14) || (ax * bx + ay * by) / (ra * rb) > .8) return;
+    if (d > (a.c === b.c ? .5 : .22) || (ax * bx + ay * by) / (ra * rb) > .8) return;
     pary.push([d, i, j]);
   }));
   const gr = o.map((_, i) => [i]), nr = o.map((_, i) => i);
@@ -55,7 +55,7 @@ export function polacz(o) {
   }
   for (const g of gr) if (g.length) {
     const r = g.map(i => o[i]).sort((p, q) => q.s - p.s), a = r[0];
-    kary.push({ c: a.c, s: a.s, x: a.x, y: a.y, w: a.w, h: a.h, rogi: r.map(q => [q.x, q.y]), spor: r.some(q => q.c !== a.c) });
+    kary.push({ c: a.c, s: a.s, x: a.x, y: a.y, w: a.w, h: a.h, kx: a.kx, ky: a.ky, rogi: r.map(q => [q.x, q.y]), spor: r.some(q => q.c !== a.c) });
   }
   return kary;
 }
