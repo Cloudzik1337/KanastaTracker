@@ -195,6 +195,7 @@ textarea.in{display:block;background:var(--card);min-height:7.5rem;resize:vertic
 .sum{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.4rem 1rem;min-height:44px;font-weight:600}
 .sum b{font:700 1.41rem/1 var(--round)}
 .sum span{font-weight:400;font-size:.882rem;color:var(--ink-2)}
+.ico:has(.mod){position:relative}.mod{position:absolute;left:0;right:0;bottom:1px;text-align:center;font:700 .62rem/1 system-ui;pointer-events:none}
 .foto{position:relative;overflow:auto;max-height:52dvh;border-radius:1rem;background:#111;-webkit-overflow-scrolling:touch}.foto>div{position:relative;width:100%}.foto.duze>div{width:240%}.foto img{display:block;width:100%}
 .foto button{position:absolute;transform:translate(-50%,-50%);min-width:0;min-height:0;padding:0 .22rem;border:1.5px solid #fff;border-radius:.4rem;background:#0b6b3a;color:#fff;font:700 .7rem/1.25 system-ui;box-shadow:0 1px 3px rgba(0,0,0,.5)}
 .foto button.r{background:#c0202f}.foto button.j{background:#6b2fa0}.foto button.q{border-style:dashed;background:#a85a00}.foto button[aria-pressed=true]{outline:3px solid #ffd60a;z-index:2}
@@ -778,13 +779,18 @@ function openHand(g,edit){
     view(){return this.photo?photoView(this.photo):handView(this)},
     closed(){if(S.draft&&!S.draft.edit&&handEmpty(S.draft.hand)||S.draft?.edit)S.draft=null;save()}});
 }
+/* Numer modelu przy aparacie. Aparat sprawdza ten sam plik przed każdym zdjęciem, więc to ten model policzy karty. */
+let MODEL=null;
+const modelTxt=()=>MODEL?.numer?`Model kart: wersja ${MODEL.numer} z ${MODEL.data.split('-').reverse().join('.')}${MODEL.trafnosc?`, trafność ${MODEL.trafnosc}% na zdjęciach testowych`:''}.`:'';
+const modelShow=()=>{for(const x of document.querySelectorAll('.mod'))x.textContent=MODEL?.numer?'v'+MODEL.numer:'';for(const x of document.querySelectorAll('.modt'))x.textContent=modelTxt()};
+const modelGet=()=>fetch('foto/wersja.json').then(r=>r.ok?r.json():null).then(w=>{if(w){MODEL=w;modelShow()}}).catch(()=>{});
 function handView(s){
   const d=S.draft.hand,R=s.g.rules,e=d.s[s.i],many=s.names.length;
   const top=h`<div class="grp">${seg([['0','Dokładnie',!d.quick],['1','Tylko wynik',d.quick]],'data-a="hMode"')}</div>`,warn=h`<div id="h-warn"></div>`;
   const del=S.draft.edit?h`<div class="btns"><button class="btn soft red" data-a="delHand">Usuń rozdanie</button></div>`:'';
   if(d.quick)return h`${top}<div class="grp"><ul class="card">${s.names.map((n,i)=>h`<li><div class="row"><label class="g" for="f-pts${i}">${n}<span class="sub" style="display:block">razem <span class="num" data-sum="${i}"></span></span></label><button class="ico" data-a="neg" data-i="${i}" aria-label="${n}: zmień znak"><b aria-hidden="true">+/−</b></button><input class="in n" id="f-pts${i}" data-pts="${i}" inputmode="numeric" autocomplete="off" placeholder="0" value="${d.s[i].pts?String(d.s[i].pts).replace('-','−'):''}"></div></li>`)}</ul><p class="foot">Wpisz gotowy wynik rozdania. Kanasty i zamknięcia nie trafią wtedy do statystyk.</p></div>${warn}<div class="btns"><button class="btn" data-a="saveHand">Zapisz rozdanie</button></div>${del}`;
   const row=(f,ic,n,sub)=>h`<li><div class="row">${mini(ic)}<span class="g">${n} <span class="sub">${sub}</span></span>${step(f,e[f],n)}</div></li>`;
-  const pts=(f,n)=>h`<li><div class="row"><label class="g" for="f-${f}">${n}</label><button class="ico" data-a="photo" data-f="${f}" aria-label="${n}: policz ze zdjęcia">${I('camera')}</button><button class="ico" data-a="calc" data-f="${f}" aria-expanded="${s.calc===f}" aria-label="${n}: policz z kart">${I('calc')}</button><input class="in n" id="f-${f}" data-f="${f}" inputmode="numeric" autocomplete="off" placeholder="0" value="${e[f]||''}"></div>${s.calc===f?h`<div class="calc">${CARDS.map(([c,v],j)=>h`<div class="row"><span class="g" style="line-height:1.15">${c} <span class="sub">po ${v}</span></span>${step(`k${j}`,s.counts[s.i+f]?.[j]||0,c)}</div>`)}</div>`:''}</li>`;
+  const pts=(f,n)=>h`<li><div class="row"><label class="g" for="f-${f}">${n}</label><button class="ico" data-a="photo" data-f="${f}" aria-label="${n}: policz ze zdjęcia">${I('camera')}<span class="mod" aria-hidden="true">${MODEL?.numer?'v'+MODEL.numer:''}</span></button><button class="ico" data-a="calc" data-f="${f}" aria-expanded="${s.calc===f}" aria-label="${n}: policz z kart">${I('calc')}</button><input class="in n" id="f-${f}" data-f="${f}" inputmode="numeric" autocomplete="off" placeholder="0" value="${e[f]||''}"></div>${s.calc===f?h`<div class="calc">${CARDS.map(([c,v],j)=>h`<div class="row"><span class="g" style="line-height:1.15">${c} <span class="sub">po ${v}</span></span>${step(`k${j}`,s.counts[s.i+f]?.[j]||0,c)}</div>`)}</div>`:''}</li>`;
   return h`${top}
     <div class="grp"><h2>Kto zamyka?</h2><div class="seg ${many>3?'many':''}">${[...s.names.keys(),-1].map(i=>h`<button data-a="hOut" data-v="${i}" aria-pressed="${d.out===i}">${i<0?'Nikt':s.names[i]}</button>`)}</div>
       ${d.out>=0?h`<div class="card gap"><label class="row"><span class="g">Cała ręka naraz <span class="sub">${N(R.outHand)} zamiast ${N(R.out)}</span></span><input type="checkbox" class="sw" id="h-hand" data-a="hHand" ${d.outHand?'checked':''}></label></div>`:''}</div>
@@ -820,7 +826,7 @@ async function photoRun(p,file){
 }
 const photoMsg=p=>p.what==='pobieram'?`Pobieram najnowsze rozpoznawanie kart: ${p.pct}%`:p.what?`Szukam kart: ${p.pct}%`:'Otwieram zdjęcie…';
 function photoView(p){
-  if(p.state==='pick')return h`<div class="grp"><p class="foot">Zrób zdjęcie z góry, tak żeby było widać róg każdej karty.</p></div><div class="btns"><button class="btn" data-a="photo" data-f="${p.f}" data-how="cam">Zrób zdjęcie</button><button class="btn soft" data-a="photo" data-f="${p.f}" data-how="gal">Wybierz z galerii</button></div>`;
+  if(p.state==='pick')return h`<div class="grp"><p class="foot">Zrób zdjęcie z góry, tak żeby było widać róg każdej karty.</p><p class="foot modt">${modelTxt()}</p></div><div class="btns"><button class="btn" data-a="photo" data-f="${p.f}" data-how="cam">Zrób zdjęcie</button><button class="btn soft" data-a="photo" data-f="${p.f}" data-how="gal">Wybierz z galerii</button></div>`;
   if(p.state==='err')return h`<div class="grp"><p class="warn">${p.err}</p></div><div class="btns"><button class="btn" data-a="photo" data-f="${p.f}">Wybierz inne zdjęcie</button></div>`;
   const pic=p.W?h`<div class="foto ${p.big?'duze':''}" id="p-box"><div data-a="pTap"><img src="${p.url}" alt="Zdjęcie kart">${p.m.map((m,i)=>h`<button class="${m.c===14?'j':m.c===2?'r':''} ${m.s<.6||m.spor?'q':''}" data-a="pMark" data-i="${i}" aria-pressed="${p.sel===i}" aria-label="${FN[FK[m.c]]||FK[m.c]}${m.s<.6||m.spor?', niepewna':''}" style="left:${(m.tx??m.x)/p.W*100}%;top:${m.y/p.H*100}%">${ft(m.c)}</button>`)}</div></div>`:'';
   if(p.state!=='ok')return h`<div class="grp">${pic}<p class="foot" id="p-st" role="status">${photoMsg(p)}</p></div>`;
@@ -913,8 +919,8 @@ const A={
     const sides=s.mode==='solo'?s.sel.map(p=>[p]):[0,1,2].map(i=>s.sel.filter(p=>(s.team[p]??0)===i)).filter(x=>x.length);
     begin(s.mode,sides,Math.max(100,s.target||5000));save();location.hash='gra';shut();scrollTo(0,0);
   },
-  hand(b){openHand(G(b.dataset.id));liveHand()},
-  editHand(b){openHand(G(b.dataset.id),b.dataset.hand);liveHand()},
+  hand(b){openHand(G(b.dataset.id));liveHand();modelGet()},
+  editHand(b){openHand(G(b.dataset.id),b.dataset.hand);liveHand();modelGet()},
   hMode(b){
     const q=b.dataset.v==='1',d=S.draft.hand;if(d.quick===q)return;
     const R=SH.g.rules,n=d.s.length,pts=d.s.map((_,i)=>score(d,i,R));
