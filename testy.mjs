@@ -53,7 +53,7 @@ test('podpowiedzi',()=>{
   assert.equal(w(hand([{natural:1,mixed:1,cards:200},{cards:60,left:20}],0)),'');
   assert.match(w(hand([{natural:1,cards:200},{}],0)),/potrzebne są 2/);assert.match(w(hand([{cards:62},{}])),/dzielić się przez 5/);
   assert.match(w(hand([{cards:60},{}]),[1500,0]),/wymaga 90/);assert.match(w(hand([{red3:3,cards:50},{red3:2,cards:50}])),/tylko 4/);
-  assert.match(w(hand([{cards:900},{cards:400}])),/1180/);assert.match(w(hand([{natural:1,cards:10},{}])),/za mało punktów/);
+  assert.match(w(hand([{cards:900},{cards:400}])),/1160/);assert.match(w(hand([{natural:1,cards:10},{}])),/za mało punktów/);
 });
 test('statystyki',()=>{
   const g1=L.settle(game([hand([{natural:2,cards:300},{left:50}],0),quick(4000,1000)]));

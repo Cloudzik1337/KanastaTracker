@@ -254,6 +254,8 @@ const KEY='kanasta.v1';
 const DEF={target:5000,natural:500,mixed:300,wild:0,out:100,outHand:200,red3:100,red3all:800,red3neg:true,red3hand:0,black3hand:100,min:[15,50,90,120,0],needSolo:2,needTeam:1,decks:2};
 /* [nazwa, punkty za kartę, ile kart w jednej talii] */
 const CARDS=[['Jokery',50],['Dwójki i asy',20],['Od 8 do K',10],['Od 4 do 7, czarne 3',5]];
+/* Gdy czarna trójka w ręce ma karę, nie da się jej wyłożyć, więc nie jest warta 5. */
+const cardName=(j,R)=>j===3&&R.black3hand?'Od 4 do 7':CARDS[j][0];
 const EMPTY={natural:0,mixed:0,wild:0,red3:0,red3hand:0,black3hand:0,cards:0,left:0};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const blank=()=>({app:'kanasta',v:2,players:[],games:[],rules:structuredClone(DEF),current:null,draft:null,quick:false,backup:null});
@@ -287,7 +289,7 @@ const dealer=g=>{const o=seats(g);return o[(g.dealer+g.hands.length)%o.length]};
 function check(h,g,names,before){
   const R=g.rules,w=[],n=i=>names[i];
   if(h.quick){h.s.forEach((e,i)=>{if(e.pts%5)w.push(`${n(i)}: wynik w kanaście dzieli się przez 5.`)});return w}
-  const sum=f=>h.s.reduce((a,e)=>a+f(e),0),max3=2*R.decks,all=590*R.decks;
+  const sum=f=>h.s.reduce((a,e)=>a+f(e),0),max3=2*R.decks,all=(R.black3hand?580:590)*R.decks;
   h.s.forEach((e,i)=>{
     const c=e.natural+e.mixed+e.wild;
     if(e.cards%5||e.left%5)w.push(`${n(i)}: punkty z kart powinny dzielić się przez 5.`);
@@ -703,7 +705,7 @@ function cheat(R){
   const r=(n,v)=>h`<li><div class="row"><span class="g">${n}</span><b class="val num">${v}</b></div></li>`;
   return h`<ul class="card">${r('Czysta kanasta, bez dzikich kart',N(R.natural))}${r('Mieszana kanasta',N(R.mixed))}${R.wild?r('Kanasta z samych dzikich kart',N(R.wild)):''}${r('Zamknięcie',N(R.out))}${r('Zamknięcie całą ręką w jednym ruchu',N(R.outHand))}${r('Czerwona trójka',N(R.red3))}${r(`Wszystkie ${2*R.decks} czerwone trójki`,N(R.red3all))}${R.red3hand?r('Czerwona trójka zostawiona w ręce',N(-R.red3hand)):''}${R.black3hand?r('Czarna trójka zostawiona w ręce',N(-R.black3hand)):''}</ul>
     <p class="foot">${R.red3neg?'Gdy strona nic nie wyłożyła, jej czerwone trójki odejmują punkty. ':''}Karty wyłożone dodają punkty, a te zostawione w ręce odejmują.</p>
-    <h2 class="t">Wartość kart</h2><ul class="card">${CARDS.map(([n,v])=>r(n,v))}</ul>
+    <h2 class="t">Wartość kart</h2><ul class="card">${CARDS.map(([n,v],j)=>r(cardName(j,R),v))}</ul>
     <h2 class="t">Pierwsze wyłożenie</h2><ul class="card">${r('Wynik poniżej zera',R.min[0])}${r('Od 0',R.min[1])}${r('Od 1500',R.min[2])}${r('Od 3000',R.min[3])}${R.min[4]?r('Od 7000',R.min[4]):''}</ul>
     <p class="foot">Do zamknięcia: ${pl(R.needSolo,'kanasta','kanasty','kanast')} solo, ${pl(R.needTeam,'kanasta','kanasty','kanast')} w parach. Mogą być same mieszane, czysta nie jest potrzebna. Partia kończy się po rozdaniu, w którym ktoś ma co najmniej ${N(R.target)}. Wygrywa najwyższy wynik.</p>`;
 }
@@ -838,12 +840,12 @@ function handView(s){
     <ul class="card gap">${pts('cards')}${pts('left')}${R.black3hand||e.black3hand?row('black3hand','mixed','Czarne trójki w ręce',N(-R.black3hand)):''}</ul>${end}`;
 }
 /* Liczenie z kart: osobny ekran arkusza, ten sam układ co wynik ze zdjęcia. */
-const calcView=s=>h`<div class="grp calc"><ul class="card">${CARDS.map(([n,v],j)=>h`<li><div class="row"><span class="g">${j===3&&s.calc==='left'&&s.g.rules.black3hand?'Od 4 do 7':n} <span class="sub nb">po ${v}</span></span>${step(`k${j}`,s.counts[s.i+s.calc]?.[j]||0,n)}</div></li>`)}</ul><p class="foot">${s.calc==='cards'?'Wlicz karty z kanast. ':''}${s.calc==='left'&&s.g.rules.black3hand?'Trójki':'Czerwone trójki'} wpisujesz na poprzednim ekranie.</p></div>`;
+const calcView=s=>h`<div class="grp calc"><ul class="card">${CARDS.map(([n,v],j)=>h`<li><div class="row"><span class="g">${cardName(j,s.g.rules)} <span class="sub nb">po ${v}</span></span>${step(`k${j}`,s.counts[s.i+s.calc]?.[j]||0,n)}</div></li>`)}</ul><p class="foot">${s.calc==='cards'?'Wlicz karty z kanast. ':''}${s.calc==='left'&&s.g.rules.black3hand?'Trójki':'Czerwone trójki'} wpisujesz na poprzednim ekranie.</p></div>`;
 const calcFoot=s=>h`<div class="sum"><label class="g" for="f-${s.calc}">Razem</label><input class="in n" id="f-${s.calc}" data-f="${s.calc}" inputmode="numeric" autocomplete="off" placeholder="0" value="${S.draft.hand.s[s.i][s.calc]||''}"></div><div class="btns"><button class="btn" data-a="calcNo">Gotowe</button></div>`;
 /* Karty ze zdjęcia: rozpoznaje je foto/licznik.js w osobnym wątku, w telefonie. */
 const FK=['A','2','3r','3b','4','5','6','7','8','9','10','J','Q','K','JOKER'],FN={'3r':'3 czerwona','3b':'3 czarna',JOKER:'Joker'};
 const fg=c=>c===14?0:c<2?1:c===2?-1:c>=8?2:3,ft=c=>c===14?'JOK':FK[c][0]==='3'?'3':FK[c];
-const fsum=p=>{const k=[0,0,0,0];let red=0;for(const m of p.m)fg(m.c)<0?red++:k[fg(m.c)]++;/* Ręczna korekta liczby: a[0..3] to grupy, a[4] czerwone trójki. */const a=p.adj;if(a){k.forEach((n,j)=>k[j]=Math.max(0,n+a[j]));red=Math.max(0,red+a[4])}return{k,red,n:k.reduce((x,y)=>x+y,red),pts:p.sum??k.reduce((a,n,j)=>a+n*CARDS[j][1],0)}};
+const fsum=p=>{const k=[0,0,0,0];let red=0;for(const m of p.m)if(m.c===3&&SH.g.rules.black3hand)continue;else fg(m.c)<0?red++:k[fg(m.c)]++;/* Ręczna korekta liczby: a[0..3] to grupy, a[4] czerwone trójki. */const a=p.adj;if(a){k.forEach((n,j)=>k[j]=Math.max(0,n+a[j]));red=Math.max(0,red+a[4])}return{k,red,n:k.reduce((x,y)=>x+y,red),pts:p.sum??k.reduce((a,n,j)=>a+n*CARDS[j][1],0)}};
 /* Czerwone trójki ze zdjęcia: ile dadzą punktów po wpisaniu i jak to nazwać. */
 function redOf(p,r=fsum(p)){
   const R=SH.g.rules,all=2*R.decks,n=Math.min(all,r.red),hand=p.f!=='cards';
@@ -914,7 +916,7 @@ function photoView(p){
   return h`<div class="grp">${pic}<div class="trzy"><button class="btn soft" data-a="pBig">${p.big?'Pomniejsz':'Powiększ'}</button><button class="btn soft" data-a="pCrop">Ramka, obrót</button><button class="btn soft" data-a="photo" data-f="${p.f}">Nowe zdjęcie</button></div>
     <p class="foot">${p.m.length?`Stuknij znacznik, żeby go poprawić, albo puste miejsce, żeby dodać kartę.${un?` Niepewne są pomarańczowe: ${un}.`:''} Same liczby zmienisz niżej.`:'Nie widzę tu kart. Zrób zdjęcie z góry, tak żeby było widać róg każdej karty, albo stukaj w karty i dodaj je ręcznie.'}</p></div>
     <p class="warn">Wersja próbna: często się myli, więc porównaj każdą kartę ze zdjęciem.</p>
-    <div class="grp"><ul class="card">${CARDS.map(([n,v],j)=>h`<li><div class="row"><span class="g">${n} <span class="sub nb">po ${v}</span></span>${ile(j,s.k[j],n)}</div></li>`)}${h`<li><div class="row"><span class="g">Czerwone trójki <span class="sub nb">${p.f!=='cards'?SH.g.rules.red3hand?`kara po ${N(SH.g.rules.red3hand)}`:'nie liczą się':s.red>=2*SH.g.rules.decks?`komplet ${N(SH.g.rules.red3all)}`:`po ${N(SH.g.rules.red3)}`}</span></span>${ile(4,s.red,'Czerwone trójki')}</div></li>`}</ul></div><p class="foot" id="p-ver">${p.ver?.numer?`Rozpoznawanie kart: wersja ${p.ver.numer} z ${p.ver.data.split('-').reverse().join('.')}${p.ver.trafnosc?`, trafność ${p.ver.trafnosc}% na zdjęciach testowych`:''}.`:'Rozpoznawanie kart: poprzednia wersja, nowsza pobierze się z internetem.'}</p>`;
+    <div class="grp"><ul class="card">${CARDS.map(([n,v],j)=>h`<li><div class="row"><span class="g">${cardName(j,SH.g.rules)} <span class="sub nb">po ${v}</span></span>${ile(j,s.k[j],cardName(j,SH.g.rules))}</div></li>`)}${h`<li><div class="row"><span class="g">Czerwone trójki <span class="sub nb">${p.f!=='cards'?SH.g.rules.red3hand?`kara po ${N(SH.g.rules.red3hand)}`:'nie liczą się':s.red>=2*SH.g.rules.decks?`komplet ${N(SH.g.rules.red3all)}`:`po ${N(SH.g.rules.red3)}`}</span></span>${ile(4,s.red,'Czerwone trójki')}</div></li>`}</ul></div><p class="foot" id="p-ver">${p.ver?.numer?`Rozpoznawanie kart: wersja ${p.ver.numer} z ${p.ver.data.split('-').reverse().join('.')}${p.ver.trafnosc?`, trafność ${p.ver.trafnosc}% na zdjęciach testowych`:''}.`:'Rozpoznawanie kart: poprzednia wersja, nowsza pobierze się z internetem.'}</p>`;
 }
 /* Dół ekranu ze zdjęciem: zawsze to, co robi się w tej chwili. */
 function photoFoot(p){
