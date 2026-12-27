@@ -215,7 +215,7 @@ dialog.kb{max-height:calc(var(--vh) - var(--top) - .3rem)}.kb .sh-foot{padding-b
 textarea.in{display:block;background:var(--card);min-height:7.5rem;resize:vertical;font:.824rem/1.45 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;padding:.8rem 1rem;border-radius:1.2rem}
 .sum{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.4rem 1rem;min-height:44px;font-weight:600}
 .sum b{font:700 1.41rem/1 var(--round)}
-.sum span{font-weight:400;font-size:.882rem;color:var(--ink-2)}
+.sum span{font-weight:400;font-size:.882rem;color:var(--ink-2)}#p-red{display:block}
 .mod{font-size:.765rem;font-weight:500;color:var(--ink-2)}
 .kadr{position:relative;width:fit-content;max-width:100%;margin:0 auto;overflow:hidden;border-radius:.6rem;background:#111;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:crosshair}.kadr img{display:block;max-width:100%;max-height:52dvh;pointer-events:none}.kadr svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.kadr polyline{fill:none;stroke:#ffd60a;stroke-width:3px;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}.ram{position:absolute;border:3px solid #ffd60a;border-radius:.3rem;box-shadow:0 0 0 200vmax rgba(0,0,0,.55);pointer-events:none}
 .foto{position:relative;overflow:auto;max-height:46dvh;border-radius:1rem;background:#111;-webkit-overflow-scrolling:touch}.foto>div{position:relative;width:100%}.foto.duze>div{width:240%}.foto img{display:block;width:100%}
@@ -808,7 +808,7 @@ function openHand(g,edit){
   if(!(S.draft?.game===g.id&&S.draft.edit===(edit||null)))S.draft={game:g.id,edit:edit||null,hand:edit?structuredClone(g.hands.find(x=>x.id===edit)):newHand(g.sides.length,S.quick)};
   const k=edit?g.hands.findIndex(x=>x.id===edit):g.hands.length;
   sheet({title(){const f=this.photo?.f||this.calc;return f?`${this.names[this.i]}: ${NAZ[f].toLowerCase()}`:`Rozdanie ${k+1}`},get done(){return this.photo||this.calc?null:['Zapisz','saveHand']},get cancel(){return this.photo?'photoNo':this.calc?'calcNo':'dropHand'},get left(){return this.calc&&!this.photo?'Wróć':'Anuluj'},
-    head(){return this.photo||this.calc||S.draft.hand.quick?'':handTabs(this)},foot(){return this.photo?photoFoot(this.photo):this.calc?calcFoot(this):handFoot(this)},g,k,before:totals(g,k),names:sidesOf(g),i:0,calc:null,counts:{},
+    head(){return this.photo||this.calc||S.draft.hand.quick?'':handTabs(this)},foot(){return this.photo?photoFoot(this.photo):this.calc?calcFoot(this):handFoot(this)},g,k,before:totals(g,k),names:sidesOf(g),i:0,calc:null,counts:{},reds:{},
     view(){return this.photo?photoView(this.photo):this.calc?calcView(this):handView(this)},
     closed(){if(S.draft&&!S.draft.edit&&handEmpty(S.draft.hand)||S.draft?.edit)S.draft=null;save()}});
 }
@@ -837,12 +837,18 @@ function handView(s){
     <ul class="card gap">${pts('cards')}${pts('left')}</ul>${end}`;
 }
 /* Liczenie z kart: osobny ekran arkusza, ten sam układ co wynik ze zdjęcia. */
-const calcView=s=>h`<div class="grp calc"><ul class="card">${CARDS.map(([n,v],j)=>h`<li><div class="row"><span class="g">${n} <span class="sub nb">po ${v}</span></span>${step(`k${j}`,s.counts[s.i+s.calc]?.[j]||0,n)}</div></li>`)}</ul><p class="foot">${s.calc==='cards'?'Wlicz karty z kanast. ':''}Czerwone trójki wpisujesz osobno, nie tutaj.</p></div>`;
+const calcView=s=>h`<div class="grp calc"><ul class="card">${CARDS.map(([n,v],j)=>h`<li><div class="row"><span class="g">${n} <span class="sub nb">po ${v}</span></span>${step(`k${j}`,s.counts[s.i+s.calc]?.[j]||0,n)}</div></li>`)}</ul><p class="foot">${s.calc==='cards'?'Wlicz karty z kanast. ':''}Czerwone trójki wpisujesz na poprzednim ekranie.</p></div>`;
 const calcFoot=s=>h`<div class="sum"><label class="g" for="f-${s.calc}">Razem</label><input class="in n" id="f-${s.calc}" data-f="${s.calc}" inputmode="numeric" autocomplete="off" placeholder="0" value="${S.draft.hand.s[s.i][s.calc]||''}"></div><div class="btns"><button class="btn" data-a="calcNo">Gotowe</button></div>`;
 /* Karty ze zdjęcia: rozpoznaje je foto/licznik.js w osobnym wątku, w telefonie. */
 const FK=['A','2','3r','3b','4','5','6','7','8','9','10','J','Q','K','JOKER'],FN={'3r':'3 czerwona','3b':'3 czarna',JOKER:'Joker'};
 const fg=c=>c===14?0:c<2?1:c===2?-1:c>=8?2:3,ft=c=>c===14?'JOK':FK[c][0]==='3'?'3':FK[c];
 const fsum=p=>{const k=[0,0,0,0];let red=0;for(const m of p.m)fg(m.c)<0?red++:k[fg(m.c)]++;/* Ręczna korekta liczby: a[0..3] to grupy, a[4] czerwone trójki. */const a=p.adj;if(a){k.forEach((n,j)=>k[j]=Math.max(0,n+a[j]));red=Math.max(0,red+a[4])}return{k,red,n:k.reduce((x,y)=>x+y,red),pts:p.sum??k.reduce((a,n,j)=>a+n*CARDS[j][1],0)}};
+/* Czerwone trójki ze zdjęcia: ile dadzą punktów po wpisaniu i jak to nazwać. */
+function redOf(p,r=fsum(p)){
+  const R=SH.g.rules,all=2*R.decks,n=Math.min(all,r.red),hand=p.f!=='cards';
+  const v=!n?0:hand?n*R.red3hand:red3Pts({...S.draft.hand.s[SH.i],cards:r.pts,red3:n},R);
+  return{v,t:!v?'':hand?`+ ${N(v)} kary za trójki`:v<0?`− ${N(-v)} za trójki, bo nic nie wyłożono`:`+ ${N(v)} za ${n===1?'trójkę':n===all?'komplet trójek':'trójki'}`};
+}
 let fw,fid=0;const fwq=new Map;
 function photoStop(p){p.dead=true;p.im=null;if(p.url)URL.revokeObjectURL(p.url)}
 /* Zdjęcie po obrocie (r razy 90° w prawo) i przycięciu do obrysu, zmniejszone do max pikseli. */
@@ -907,7 +913,7 @@ function photoView(p){
   return h`<div class="grp">${pic}<div class="trzy"><button class="btn soft" data-a="pBig">${p.big?'Pomniejsz':'Powiększ'}</button><button class="btn soft" data-a="pCrop">Ramka, obrót</button><button class="btn soft" data-a="photo" data-f="${p.f}">Nowe zdjęcie</button></div>
     <p class="foot">${p.m.length?`Stuknij znacznik, żeby go poprawić, albo puste miejsce, żeby dodać kartę.${un?` Niepewne są pomarańczowe: ${un}.`:''} Same liczby zmienisz niżej.`:'Nie widzę tu kart. Zrób zdjęcie z góry, tak żeby było widać róg każdej karty, albo stukaj w karty i dodaj je ręcznie.'}</p></div>
     <p class="warn">Wersja próbna: często się myli, więc porównaj każdą kartę ze zdjęciem.</p>
-    <div class="grp"><ul class="card">${CARDS.map(([n,v],j)=>h`<li><div class="row"><span class="g">${n} <span class="sub nb">po ${v}</span></span>${ile(j,s.k[j],n)}</div></li>`)}${h`<li><div class="row"><span class="g">Czerwone trójki <span class="sub">${p.f==='cards'?'wpiszę osobno':SH.g.rules.red3hand?'wpiszę jako trójki w ręce':'nie liczą się'}</span></span>${ile(4,s.red,'Czerwone trójki')}</div></li>`}</ul></div><p class="foot" id="p-ver">${p.ver?.numer?`Rozpoznawanie kart: wersja ${p.ver.numer} z ${p.ver.data.split('-').reverse().join('.')}${p.ver.trafnosc?`, trafność ${p.ver.trafnosc}% na zdjęciach testowych`:''}.`:'Rozpoznawanie kart: poprzednia wersja, nowsza pobierze się z internetem.'}</p>`;
+    <div class="grp"><ul class="card">${CARDS.map(([n,v],j)=>h`<li><div class="row"><span class="g">${n} <span class="sub nb">po ${v}</span></span>${ile(j,s.k[j],n)}</div></li>`)}${h`<li><div class="row"><span class="g">Czerwone trójki <span class="sub nb">${p.f!=='cards'?SH.g.rules.red3hand?`kara po ${N(SH.g.rules.red3hand)}`:'nie liczą się':s.red>=2*SH.g.rules.decks?`komplet ${N(SH.g.rules.red3all)}`:`po ${N(SH.g.rules.red3)}`}</span></span>${ile(4,s.red,'Czerwone trójki')}</div></li>`}</ul></div><p class="foot" id="p-ver">${p.ver?.numer?`Rozpoznawanie kart: wersja ${p.ver.numer} z ${p.ver.data.split('-').reverse().join('.')}${p.ver.trafnosc?`, trafność ${p.ver.trafnosc}% na zdjęciach testowych`:''}.`:'Rozpoznawanie kart: poprzednia wersja, nowsza pobierze się z internetem.'}</p>`;
 }
 /* Dół ekranu ze zdjęciem: zawsze to, co robi się w tej chwili. */
 function photoFoot(p){
@@ -917,8 +923,8 @@ function photoFoot(p){
   if(p.state!=='ok')return'';
   const was=p.m[p.sel];
   if(p.sel!=null)return h`<h2>${was?'Jaka to karta?':'Dodaj kartę'}</h2><div class="wybor">${FK.map((n,c)=>h`<button data-a="pSet" data-v="${c}" aria-pressed="${was?.c===c}" aria-label="${FN[n]||n}">${c===14?'Joker':c===2?h`<span class="red">3 ♥♦</span>`:c===3?'3 ♠♣':n}</button>`)}</div><div class="btns ${was?'two':''}">${was?h`<button class="btn soft red" data-a="pDel">Usuń znacznik</button>`:''}<button class="btn soft" data-a="pMark" data-i="${p.sel}">${was?'Zostaw':'Nie dodawaj'}</button></div>`;
-  const s=fsum(p),old=SH.counts[SH.i+p.f]?.some(n=>n);
-  return h`<div class="sum"><label class="g" for="p-sum">Razem, kart ${s.n}</label><input class="in n" id="p-sum" inputmode="numeric" autocomplete="off" aria-label="Razem punktów" value="${s.pts}"></div><div class="btns ${old?'two':''}">${old?h`<button class="btn soft" data-a="photoOk" data-add="1">Dodaj do wpisanych</button>`:''}<button class="btn" data-a="photoOk" id="p-ok">Wpisz ${N(s.pts)}</button></div>`;
+  const s=fsum(p),red=redOf(p,s),old=SH.counts[SH.i+p.f]?.some(n=>n);
+  return h`<div class="sum"><label class="g" for="p-sum">Karty, ${s.n-s.red} szt.<span class="sub" id="p-red">${red.t}</span></label><input class="in n" id="p-sum" inputmode="numeric" autocomplete="off" aria-label="Punkty za karty" value="${s.pts}"></div><div class="btns ${old?'two':''}">${old?h`<button class="btn soft" data-a="photoOk" data-add="1">Dodaj do wpisanych</button>`:''}<button class="btn" data-a="photoOk" id="p-ok">Wpisz ${N(s.pts+red.v)}</button></div>`;
 }
 /* Sumy odświeżają się podczas pisania, bez przerysowania pól. */
 function liveHand(){
@@ -1046,7 +1052,8 @@ const A={
     const s=SH,p=s.photo,r=fsum(p),e=S.draft.hand.s[s.i],key=s.i+p.f,old=b.dataset.add?s.counts[key]:null,k=r.k.map((n,j)=>Math.min(108,n+(old?.[j]||0))),mx=2*s.g.rules.decks;
     if(p.sum!=null){/* Suma wpisana ręcznie nie musi zgadzać się z liczbą kart, więc zostaje sam wynik. */const was=b.dataset.add?e[p.f]||0:0;delete s.counts[key];e[p.f]=Math.min(9999,was+p.sum)}
     else{s.counts[key]=k;e[p.f]=k.reduce((a,n,j)=>a+n*CARDS[j][1],0)}
-    const t=p.f==='cards'?'red3':s.g.rules.red3hand?'red3hand':'';if(t&&r.red)e[t]=Math.min(mx,r.red+(old?e[t]:0));
+    const t=p.f==='cards'?'red3':s.g.rules.red3hand?'red3hand':'';/* Trójki z poprzedniego zdjęcia znikają razem z nim, wpisane ręcznie zostają. */
+    if(t){if(r.red)e[t]=Math.min(mx,r.red+(old?e[t]:0));else if(!old&&s.reds[key]&&s.reds[key]===e[t])e[t]=0;s.reds[key]=r.red||old?e[t]:0}
     photoStop(p);s.photo=null;s.calc=null;save();drawSheet();liveHand();$('#f-'+p.f).scrollIntoView({block:'center'});
   },
   calc(b){SH.calc=b.dataset.f;drawSheet();$('.sh-body').scrollTop=0},calcNo(){SH.calc=null;drawSheet();liveHand()},
@@ -1137,7 +1144,7 @@ document.addEventListener('input',e=>{
   if(x.closest('dialog')&&d.f){const c=x.value.replace(/\D/g,'').slice(0,5);if(c!==x.value)x.value=c;setField(d.f,parseInt(c,10)||0,true)}
   else if(d.pts!==undefined){const neg=/^\s*[-−]/.test(x.value),c=x.value.replace(/\D/g,'').slice(0,5);x.value=(neg?'−':'')+c;S.draft.hand.s[+d.pts].pts=(neg?-1:1)*(parseInt(c,10)||0);save();liveHand()}
   else if(d.r){const v=parseInt(x.value=x.value.replace(/\D/g,'').slice(0,6),10)||0;if(d.r.startsWith('min.'))SH.R.min[+d.r[4]]=v;else SH.R[d.r]=v}
-  else if(x.id==='p-sum'){const p=SH.photo;p.sum=Math.min(9999,parseInt(x.value=x.value.replace(/\D/g,'').slice(0,4),10)||0);$('#p-ok').textContent='Wpisz '+N(p.sum)}
+  else if(x.id==='p-sum'){const p=SH.photo;p.sum=Math.min(9999,parseInt(x.value=x.value.replace(/\D/g,'').slice(0,4),10)||0);const r=redOf(p);$('#p-red').textContent=r.t;$('#p-ok').textContent='Wpisz '+N(p.sum+r.v)}
   else if(x.id==='ng-target'){SH.target=parseInt(x.value=x.value.replace(/\D/g,'').slice(0,6),10)||5000;$$('[data-a=ngTarget]',dlg).forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===SH.target))}
 });
 document.addEventListener('focusin',e=>{if(e.target.matches('.step input,.in.n'))requestAnimationFrame(()=>e.target.select?.())});
