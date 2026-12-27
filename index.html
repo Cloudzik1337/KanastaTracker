@@ -251,10 +251,10 @@ textarea.in{display:block;background:var(--card);min-height:7.5rem;resize:vertic
 'use strict';
 /*LOGIKA: bez dostępu do strony, sprawdza ją testy.mjs*/
 const KEY='kanasta.v1';
-const DEF={target:5000,natural:500,mixed:300,wild:0,out:100,outHand:200,red3:100,red3all:800,red3neg:true,red3hand:0,min:[15,50,90,120,0],needSolo:2,needTeam:1,decks:2};
+const DEF={target:5000,natural:500,mixed:300,wild:0,out:100,outHand:200,red3:100,red3all:800,red3neg:true,red3hand:0,black3hand:100,min:[15,50,90,120,0],needSolo:2,needTeam:1,decks:2};
 /* [nazwa, punkty za kartę, ile kart w jednej talii] */
 const CARDS=[['Jokery',50],['Dwójki i asy',20],['Od 8 do K',10],['Od 4 do 7, czarne 3',5]];
-const EMPTY={natural:0,mixed:0,wild:0,red3:0,red3hand:0,cards:0,left:0};
+const EMPTY={natural:0,mixed:0,wild:0,red3:0,red3hand:0,black3hand:0,cards:0,left:0};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const blank=()=>({app:'kanasta',v:2,players:[],games:[],rules:structuredClone(DEF),current:null,draft:null,quick:false,backup:null});
 
@@ -265,7 +265,7 @@ function outPts(h,i,R){return h.out===i?(h.outHand?R.outHand:R.out):0}
 function score(h,i,R){
   const e=h.s[i];
   if(h.quick)return e.pts;
-  return e.natural*R.natural+e.mixed*R.mixed+e.wild*R.wild+outPts(h,i,R)+red3Pts(e,R)-e.red3hand*R.red3hand+e.cards-e.left;
+  return e.natural*R.natural+e.mixed*R.mixed+e.wild*R.wild+outPts(h,i,R)+red3Pts(e,R)-e.red3hand*R.red3hand-e.black3hand*R.black3hand+e.cards-e.left;
 }
 const totals=(g,upTo=g.hands.length)=>g.sides.map((_,i)=>g.hands.slice(0,upTo).reduce((a,h)=>a+score(h,i,g.rules),0));
 /* Ile punktów trzeba na pierwsze wyłożenie przy danym wyniku. */
@@ -296,10 +296,11 @@ function check(h,g,names,before){
     if(h.out===i){
       const need=g.mode==='team'?R.needTeam:R.needSolo;
       if(c<need)w.push(`${n(i)}: do zamknięcia ${need===1?'potrzebna jest 1 kanasta':'potrzebne są '+need+' kanasty'}, ${need===1?'czysta lub mieszana':'czyste lub mieszane'}.`);
-      if(g.sides[i].length===1&&e.left)w.push(`${n(i)}: po zamknięciu w ręce nie zostają karty.`);
+      if(g.sides[i].length===1&&(e.left||e.black3hand))w.push(`${n(i)}: po zamknięciu w ręce nie zostają karty.`);
     }
   });
   if(sum(e=>e.red3+e.red3hand)>max3)w.push(`Czerwonych trójek w grze jest tylko ${max3}.`);
+  if(sum(e=>e.black3hand)>max3)w.push(`Czarnych trójek w grze jest tylko ${max3}.`);
   if(sum(e=>e.cards+e.left)>all)w.push(`Wszystkie karty w grze są warte ${all} punktów, a wpisano ${sum(e=>e.cards+e.left)}.`);
   return w;
 }
@@ -700,7 +701,7 @@ function viewMore(){
 }
 function cheat(R){
   const r=(n,v)=>h`<li><div class="row"><span class="g">${n}</span><b class="val num">${v}</b></div></li>`;
-  return h`<ul class="card">${r('Czysta kanasta, bez dzikich kart',N(R.natural))}${r('Mieszana kanasta',N(R.mixed))}${R.wild?r('Kanasta z samych dzikich kart',N(R.wild)):''}${r('Zamknięcie',N(R.out))}${r('Zamknięcie całą ręką w jednym ruchu',N(R.outHand))}${r('Czerwona trójka',N(R.red3))}${r(`Wszystkie ${2*R.decks} czerwone trójki`,N(R.red3all))}${R.red3hand?r('Czerwona trójka zostawiona w ręce',N(-R.red3hand)):''}</ul>
+  return h`<ul class="card">${r('Czysta kanasta, bez dzikich kart',N(R.natural))}${r('Mieszana kanasta',N(R.mixed))}${R.wild?r('Kanasta z samych dzikich kart',N(R.wild)):''}${r('Zamknięcie',N(R.out))}${r('Zamknięcie całą ręką w jednym ruchu',N(R.outHand))}${r('Czerwona trójka',N(R.red3))}${r(`Wszystkie ${2*R.decks} czerwone trójki`,N(R.red3all))}${R.red3hand?r('Czerwona trójka zostawiona w ręce',N(-R.red3hand)):''}${R.black3hand?r('Czarna trójka zostawiona w ręce',N(-R.black3hand)):''}</ul>
     <p class="foot">${R.red3neg?'Gdy strona nic nie wyłożyła, jej czerwone trójki odejmują punkty. ':''}Karty wyłożone dodają punkty, a te zostawione w ręce odejmują.</p>
     <h2 class="t">Wartość kart</h2><ul class="card">${CARDS.map(([n,v])=>r(n,v))}</ul>
     <h2 class="t">Pierwsze wyłożenie</h2><ul class="card">${r('Wynik poniżej zera',R.min[0])}${r('Od 0',R.min[1])}${r('Od 1500',R.min[2])}${r('Od 3000',R.min[3])}${R.min[4]?r('Od 7000',R.min[4]):''}</ul>
@@ -834,10 +835,10 @@ function handView(s){
   return h`<ul class="card"><li><label class="row">${I('flag')}<span class="g">Zamyka rozdanie <span class="sub">${d.out>=0&&!mine?`teraz: ${s.names[d.out]}`:h`<span class="kr">${N(R.out)}</span>`}</span></span><input type="checkbox" class="sw" data-a="hOut" data-v="${s.i}" ${mine?'checked':''}></label></li>
       ${mine?h`<li><label class="row"><span class="g">Cała ręka naraz <span class="sub kr">${N(R.outHand)} zamiast ${N(R.out)}</span></span><input type="checkbox" class="sw" id="h-hand" data-a="hHand" ${d.outHand?'checked':''}></label></li>`:''}</ul>
     <ul class="card gap">${row('natural','natural','Czyste',N(R.natural))}${row('mixed','mixed','Mieszane',N(R.mixed))}${R.wild||e.wild?row('wild','wild','Dzikie',N(R.wild)):''}${row('red3','red3','Czerwone trójki',N(R.red3))}${R.red3hand||e.red3hand?row('red3hand','red3','Trójki w ręce',N(-R.red3hand)):''}</ul>
-    <ul class="card gap">${pts('cards')}${pts('left')}</ul>${end}`;
+    <ul class="card gap">${pts('cards')}${pts('left')}${R.black3hand||e.black3hand?row('black3hand','mixed','Czarne trójki w ręce',N(-R.black3hand)):''}</ul>${end}`;
 }
 /* Liczenie z kart: osobny ekran arkusza, ten sam układ co wynik ze zdjęcia. */
-const calcView=s=>h`<div class="grp calc"><ul class="card">${CARDS.map(([n,v],j)=>h`<li><div class="row"><span class="g">${n} <span class="sub nb">po ${v}</span></span>${step(`k${j}`,s.counts[s.i+s.calc]?.[j]||0,n)}</div></li>`)}</ul><p class="foot">${s.calc==='cards'?'Wlicz karty z kanast. ':''}Czerwone trójki wpisujesz na poprzednim ekranie.</p></div>`;
+const calcView=s=>h`<div class="grp calc"><ul class="card">${CARDS.map(([n,v],j)=>h`<li><div class="row"><span class="g">${j===3&&s.calc==='left'&&s.g.rules.black3hand?'Od 4 do 7':n} <span class="sub nb">po ${v}</span></span>${step(`k${j}`,s.counts[s.i+s.calc]?.[j]||0,n)}</div></li>`)}</ul><p class="foot">${s.calc==='cards'?'Wlicz karty z kanast. ':''}${s.calc==='left'&&s.g.rules.black3hand?'Trójki':'Czerwone trójki'} wpisujesz na poprzednim ekranie.</p></div>`;
 const calcFoot=s=>h`<div class="sum"><label class="g" for="f-${s.calc}">Razem</label><input class="in n" id="f-${s.calc}" data-f="${s.calc}" inputmode="numeric" autocomplete="off" placeholder="0" value="${S.draft.hand.s[s.i][s.calc]||''}"></div><div class="btns"><button class="btn" data-a="calcNo">Gotowe</button></div>`;
 /* Karty ze zdjęcia: rozpoznaje je foto/licznik.js w osobnym wątku, w telefonie. */
 const FK=['A','2','3r','3b','4','5','6','7','8','9','10','J','Q','K','JOKER'],FN={'3r':'3 czerwona','3b':'3 czarna',JOKER:'Joker'};
@@ -934,7 +935,7 @@ function liveHand(){
   $$('[data-ile]',dlg).forEach(x=>{const n=(s.counts[s.i+x.dataset.ile]||[]).reduce((a,b)=>a+b,0);x.textContent=n?`z ${pl(n,'karty','kart','kart')}`:''});
   $$('[data-sum]',dlg).forEach(x=>x.textContent=N(s.before[+x.dataset.sum]+score(d,+x.dataset.sum,R)));
   if($('#h-how')){
-    const parts=[[e.natural*R.natural+e.mixed*R.mixed+e.wild*R.wild,'kanasty'],[outPts(d,s.i,R),'zamknięcie'],[red3Pts(e,R)-e.red3hand*R.red3hand,'trójki'],[e.cards,'karty'],[-e.left,'ręka']].filter(p=>p[0]);
+    const parts=[[e.natural*R.natural+e.mixed*R.mixed+e.wild*R.wild,'kanasty'],[outPts(d,s.i,R),'zamknięcie'],[red3Pts(e,R)-e.red3hand*R.red3hand,'trójki'],[e.cards,'karty'],[-e.left-e.black3hand*R.black3hand,'ręka']].filter(p=>p[0]);
     $('#h-how').textContent=parts.length?parts.map(([v,n],i)=>(i?(v<0?'− ':'+ '):v<0?'−':'')+`${N(Math.abs(v))} ${n}`).join(' '):'Jeszcze nic nie wpisano';
   }
   /* Uwagi do osoby, którą właśnie wpisujesz, czekają na jej karty albo na przejście dalej. */
@@ -947,7 +948,7 @@ function setField(f,v,typed){
     const key=s.i+s.calc,c=s.counts[key]||(s.counts[key]=[0,0,0,0]);c[+f[1]]=v=Math.min(v,108);
     e[s.calc]=c.reduce((a,n,j)=>a+n*CARDS[j][1],0);$('#f-'+s.calc).value=e[s.calc]||'';
   }else{
-    const money=f==='cards'||f==='left';v=Math.min(v,money?9999:f.startsWith('red3')?2*s.g.rules.decks:14);e[f]=v;
+    const money=f==='cards'||f==='left';v=Math.min(v,money?9999:/^(red|black)3/.test(f)?2*s.g.rules.decks:14);e[f]=v;
     if(money&&typed){delete s.counts[s.i+f];$$('.calc input',dlg).forEach(x=>{if(s.calc===f)x.value=0})}
   }
   const x=$('#f-'+f);if(x&&x.value!==String(v)&&!(typed&&x.value===''))x.value=v;
@@ -956,7 +957,7 @@ function setField(f,v,typed){
 
 /* Zasady */
 const FIELDS=[['Kanasty',[['natural','Czysta'],['mixed','Mieszana'],['wild','Z samych dzikich kart','0 wyłącza']]],['Zamknięcie',[['out','Zwykłe'],['outHand','Cała ręka w jednym ruchu'],['needSolo','Ile kanast trzeba solo','czystych lub mieszanych'],['needTeam','Ile kanast trzeba w parach','czystych lub mieszanych']]],
-  ['Czerwone trójki',[['red3','Jedna'],['red3all','Komplet'],['red3hand','Kara za zostawioną w ręce','0 wyłącza']]],['Pierwsze wyłożenie',[['min.0','Wynik poniżej zera'],['min.1','Od 0'],['min.2','Od 1500'],['min.3','Od 3000'],['min.4','Od 7000','0 wyłącza']]],['Partia',[['target','Gramy do'],['decks','Liczba talii']]]];
+  ['Czerwone trójki',[['red3','Jedna'],['red3all','Komplet'],['red3hand','Kara za zostawioną w ręce','0 wyłącza']]],['Czarna trójka',[['black3hand','Kara za zostawioną w ręce','0 wyłącza']]],['Pierwsze wyłożenie',[['min.0','Wynik poniżej zera'],['min.1','Od 0'],['min.2','Od 1500'],['min.3','Od 3000'],['min.4','Od 7000','0 wyłącza']]],['Partia',[['target','Gramy do'],['decks','Liczba talii']]]];
 function openRules(g){
   sheet({title:g?'Zasady tej partii':'Zasady domowe',done:['Zapisz','saveRules'],g,R:structuredClone(g?g.rules:S.rules),
     view(){const get=k=>k.startsWith('min.')?this.R.min[+k[4]]:this.R[k];

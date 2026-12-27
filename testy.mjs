@@ -13,6 +13,14 @@ test('punkty za rozdanie',()=>{
   assert.equal(L.score(h,0,R),500+300+200+245+100);assert.equal(L.score(h,1,R),300+120-35);
   assert.equal(L.score(hand([{natural:2,cards:200},{left:60}],0,true),0,R),1000+200+200,'całą ręką jest 200, a nie 100 + 200');
 });
+test('czarne trójki w ręce',()=>{
+  assert.equal(L.score(hand([{black3hand:2,cards:200,left:15},{}]),0,R),200-15-200);
+  assert.equal(L.score(hand([{black3hand:1,cards:50},{}]),0,{...R,black3hand:0}),50);
+  const old=db([game([hand([{cards:100,left:25},{}])])]);delete old.games[0].rules.black3hand;delete old.games[0].hands[0].s[0].black3hand;
+  const c=L.clean(old).games[0];assert.equal(c.rules.black3hand,100);assert.equal(L.score(c.hands[0],0,c.rules),75,'stare rozdania bez zmian');
+  c.hands[0].s[0].black3hand=2;assert.equal(L.score(L.clean(old).games[0].hands[0],0,R),75);
+  assert.equal(L.clean(db([game([hand([{black3hand:3},{}])])])).games[0].hands[0].s[0].black3hand,3);
+});
 test('czerwone trójki',()=>{
   assert.equal(L.score(hand([{red3:4,cards:50},{}]),0,R),850);
   assert.equal(L.score(hand([{red3:4,left:40},{}]),0,R),-840,'bez wyłożenia odejmują');
